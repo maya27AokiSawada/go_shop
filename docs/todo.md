@@ -48,6 +48,7 @@
 - [ ] **Sandbox で解約→失効を確認する**（10/17）
   - 購入・復元は 11/21 に確認済み。解約→失効は `appStoreNotifications` の受信待ち。年額プランの購入も未確認。
   - サブスク2つとビルドを一緒に提出する。審査メモに購入画面への手順を書く。
+  - 1.2.0+50 から Premium の新規購入を受け付ける（`SubscriptionSalesConfig.purchasesOpen`）。早期登録特典は上限の緩和だけで、広告は消えない。prod の `appConfig/subscription.salesStartDate` が 2027-01-01 のままか確認する（特典の基準日）。
   - iOS の課金パネルは 1.2.0+49 から常に表示する（`IOS_PURCHASE_PANEL` は廃止）。提出ビルドに `IAP_SALES_OPEN` を付けない。
 - [ ] **Firebase の App Check デバッグトークンを削除する**（11/21）
   - テスト用に prod へ登録したトークンを、テスト後に削除する。

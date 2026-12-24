@@ -5,7 +5,7 @@ description: GoShopping Free and Premium plan details, prices, and availability
 
 # GoShopping プラン内容・価格
 
-**最終更新日: 2026年10月26日**
+**最終更新日: 2026年12月24日**
 
 ## Free プラン
 
@@ -19,18 +19,19 @@ description: GoShopping Free and Premium plan details, prices, and availability
 - 最大20グループ、1グループあたり最大50人まで利用できます。
 - 月額プランと年額プランがあります。
 - 日本国内向けの価格は月額200円（税込）、年額1,500円（税込）です。実際の価格は購入時に App Store または Google Play に表示される金額が適用されます。
-- 新規受付は2027年1月開始予定です。受付開始時期は変更される場合があり、購入可否はアプリ内の表示に従います。
+- アプリのバージョン 1.2.0（ビルド 50）以降で、新規のお申し込みを受け付けています。購入可否はアプリ内の表示に従います。
 
-## プレオープン特典
+## 早期登録特典
 
-- 新規受付の開始前（プレオープン期間中）にアカウントを作成した方は、新規受付の開始日から1か月後まで、Premium プランと同じ機能（広告非表示、グループ数・メンバー数の上限拡大）を無料で利用できます。
+- 2027年1月1日より前にアカウントを作成した方は、2027年1月31日まで、グループ数・メンバー数の上限が Premium プランと同じになります（最大20グループ、1グループあたり最大50人）。無料でご利用いただけます。
+- **広告は非表示になりません。** 広告を非表示にするには、Premium プランへの加入が必要です。
 - 特典はアカウント作成時から有効です。特典の終了日はアプリの設定画面に表示されます。
-- 特典終了後も Premium の機能を利用するには、Premium プランへの加入が必要です。特典の終了で自動的に課金されることはありません。
+- 特典の終了後は、Free プランの上限（最大3グループ、1グループあたり最大10人）に戻ります。上限を超えるグループがある場合は、グループを削除または退出するか、Premium プランに加入してください。特典の終了で自動的に課金されることはありません。
 - サブスクリプションは自動更新です。請求、更新、解約、返金の詳細は[特定商取引法に基づく表記](https://maya27aokisawada.github.io/go_shop/specifications/tokushoho)をご確認ください。
 
 ## English Version {#english-version}
 
-**Last updated: October 26, 2026**
+**Last updated: December 24, 2026**
 
 ### Free plan
 
@@ -44,11 +45,12 @@ description: GoShopping Free and Premium plan details, prices, and availability
 - Up to 20 groups and 50 members per group.
 - Monthly and annual subscriptions are planned.
 - Japan prices are JPY 200 per month and JPY 1,500 per year, including tax. The price shown by the App Store or Google Play at purchase applies.
-- New subscriptions are scheduled to open in January 2027. The schedule may change; availability shown in the app takes precedence.
+- New subscriptions are available in app version 1.2.0 (build 50) and later. Availability shown in the app takes precedence.
 
-### Pre-launch benefit
+### Early sign-up benefit
 
-- If you create an account before new subscriptions open (the pre-launch period), you can use the same features as the Premium plan (no ads, higher group and member limits) at no charge until one month after subscriptions open.
+- If you create an account before January 1, 2027, your group and member limits are the same as the Premium plan (up to 20 groups and 50 members per group) at no charge until January 31, 2027.
+- **Ads are not removed.** To remove ads, subscribe to the Premium plan.
 - The benefit starts when you create your account. The end date is shown in the app's settings screen.
-- To keep using Premium features after the benefit ends, subscribe to the Premium plan. You will not be charged automatically when the benefit ends.
+- After the benefit ends, the Free plan limits apply (up to 3 groups and 10 members per group). If you have more groups than that, delete or leave groups, or subscribe to the Premium plan. You will not be charged automatically when the benefit ends.
 - Subscriptions renew automatically. See the [commercial disclosure](https://maya27aokisawada.github.io/go_shop/specifications/tokushoho#english-summary) for billing, renewal, cancellation, and refund details.

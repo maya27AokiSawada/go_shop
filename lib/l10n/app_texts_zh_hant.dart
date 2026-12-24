@@ -428,11 +428,11 @@ class AppTextsZhHant extends AppTextsEn {
       '付費功能預計於$year年$month月開放。';
 
   @override
-  String get preOpenBenefitTitle => '預先開放特典使用中';
+  String get preOpenBenefitTitle => '提前註冊特典使用中';
 
   @override
   String preOpenBenefitBody(int year, int month, int day) =>
-      '感謝您在預先開放期間註冊，$year年$month月$day日前可使用相當於 Premium 的功能（無廣告、更多群組和成員）。';
+      '感謝您提前註冊，$year年$month月$day日前群組和成員數量上限與 Premium 相同。廣告仍會顯示。';
 
   @override
   String get premiumPlanTitle => 'Premium 方案';

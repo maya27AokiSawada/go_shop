@@ -300,7 +300,8 @@ final subscriptionProvider =
 
 /// プレミアム機能が利用可能かどうかのプロバイダー
 ///
-/// 課金・無料体験に加えて、プレオープン特典の利用中も Premium 相当とする。
+/// 課金・無料体験に加えて、プレオープン特典の利用中もグループ数・メンバー数の上限を
+/// Premium 相当にする（広告は消えない。広告は [shouldShowAdsProvider] が判定する）。
 final isPremiumActiveProvider = Provider<bool>((ref) {
   final subscription = ref.watch(subscriptionProvider);
   return subscription.isPremiumActive ||
@@ -318,9 +319,10 @@ final shouldShowAdsProvider = Provider<bool>((ref) {
         // 未ログイン状態では広告を表示しない
         return false;
       } else {
-        // ログイン済みの場合はプレミアム状態をチェック
-        final isPremium = ref.watch(isPremiumActiveProvider);
-        return !isPremium;
+        // ログイン済みの場合は課金・無料体験の状態をチェックする。
+        // プレオープン特典は上限の緩和だけで、広告は消さない。
+        final hidesAds = ref.watch(subscriptionProvider).isPremiumActive;
+        return !hidesAds;
       }
     },
     loading: () => false, // ロード中は広告なし

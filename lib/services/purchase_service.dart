@@ -121,9 +121,15 @@ class PurchaseService {
   /// 課金開始日。[refreshSalesStartDate] で Firestore の値に更新する。
   DateTime get salesStartDate => _salesStartDate;
 
+  /// 課金開始日に達しているか（[SubscriptionSalesConfig.purchasesOpen] は考慮しない）。
+  bool get isSalesDateReached =>
+      SubscriptionSalesConfig.isSalesOpen(_salesStartDate);
+
   /// Premiumの新規受付が始まっているか（プレ公開期間中は false）。
   bool get isSalesOpen =>
-      _forceSalesOpen || SubscriptionSalesConfig.isSalesOpen(_salesStartDate);
+      _forceSalesOpen ||
+      SubscriptionSalesConfig.purchasesOpen ||
+      isSalesDateReached;
 
   /// Firestore の `appConfig/subscription` から課金開始日を取得する。
   /// ドキュメントまたはフィールドが未設定の場合は null を返す。

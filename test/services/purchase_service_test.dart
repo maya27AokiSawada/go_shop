@@ -172,11 +172,22 @@ void main() {
     await service.refreshSalesStartDate();
 
     expect(service.salesStartDate, DateTime(2000, 1, 1));
+    expect(service.isSalesDateReached, isTrue);
     expect(service.isSalesOpen, isTrue);
   });
 
-  test('Firestoreの課金開始日が未来なら受付をブロックし案内に反映する', () async {
+  test('課金開始日が未来でも 1.2.0+50 からは受付を開く', () async {
     service.salesOpen = null;
+    service.fetchedSalesStartDate = DateTime(2999, 4, 1);
+
+    await service.refreshSalesStartDate();
+
+    expect(service.isSalesDateReached, isFalse);
+    expect(service.isSalesOpen, SubscriptionSalesConfig.purchasesOpen);
+  });
+
+  test('受付を閉じている間は購入をブロックし、課金開始日を案内に反映する', () async {
+    service.salesOpen = false;
     service.fetchedSalesStartDate = DateTime(2999, 4, 1);
     await service.initialize();
 

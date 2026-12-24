@@ -449,11 +449,11 @@ class AppTextsPt extends AppTextsEn {
       'Os planos pagos estão previstos para começar em ${_monthNames[month - 1]} de $year.';
 
   @override
-  String get preOpenBenefitTitle => 'Benefício de pré-lançamento ativo';
+  String get preOpenBenefitTitle => 'Benefício de cadastro antecipado ativo';
 
   @override
   String preOpenBenefitBody(int year, int month, int day) =>
-      'Como agradecimento por se cadastrar antes do lançamento, os recursos Premium (sem anúncios, limites maiores de grupos e membros) estão disponíveis até $day de ${_monthNames[month - 1]} de $year.';
+      'Como agradecimento por se cadastrar cedo, os limites de grupos e membros são iguais aos do Premium até $day de ${_monthNames[month - 1]} de $year. Os anúncios continuam sendo exibidos.';
 
   @override
   String get premiumPlanTitle => 'Plano Premium';

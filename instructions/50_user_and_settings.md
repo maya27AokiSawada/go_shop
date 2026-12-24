@@ -266,9 +266,10 @@ users/{memberUid}.familyBenefit: { sponsorUid, sponsorDisplayName, grantedAt }  
 purchaseType: 'free' | 'subscribe' | 'purchase' | 'family'  // 課金タイプ（デフォルト: omitted → free）
 ```
 
-### プレ公開期間（2026年中）の新規受付ブロック
+### 新規受付と課金開始日
 
-- Premiumの新規受付は **2027年1月開始**。2026年中はプレ公開期間として新規購入をブロックする。
+- Premiumの新規受付は **1.2.0+50 から開始**（`SubscriptionSalesConfig.purchasesOpen = true`）。`PurchaseService.isSalesOpen` は `purchasesOpen`・`IAP_SALES_OPEN`・課金開始日到達の OR。`purchasesOpen` を `false` に戻すと、課金開始日より前の新規購入をブロックする従来の動きになる。
+- 課金開始日は受付の可否ではなく、**早期登録特典（プレオープン特典）の基準日**として使い続ける。以下の「プレ公開」の記述は `purchasesOpen = false` のときの動き。
 - 課金開始日は Firestore の `appConfig/subscription` ドキュメントの `salesStartDate`（Timestamp 型）で管理する。読み取りは認証済みユーザーのみ、書き込みは Firebase Console / Admin SDK のみ。
 - `PurchaseService.refreshSalesStartDate()` が課金開始日を読み出す。`PurchasePlanPanel` の初期化時に呼び出す。
 - ドキュメント・フィールドが未設定、または取得に失敗した場合は `SubscriptionSalesConfig.defaultSalesStartDate`（2027年1月1日、端末のローカル時刻）を使う。
@@ -278,11 +279,11 @@ purchaseType: 'free' | 'subscribe' | 'purchase' | 'family'  // 課金タイプ�
 
 ### プレオープン特典（`lib/services/pre_open_benefit_service.dart`）
 
-- 課金開始日（`appConfig/subscription.salesStartDate`）より前に**アカウントを作成した**ユーザーを、課金開始日の1か月後（`SubscriptionSalesConfig.preOpenBenefitEndDate()`）まで Premium 相当（広告非表示・Premium の上限）にする。特典はアカウント作成直後から有効。
+- 課金開始日（`appConfig/subscription.salesStartDate`、既定 2027-01-01）より前に**アカウントを作成した**ユーザーを、課金開始日の1か月後（`SubscriptionSalesConfig.preOpenBenefitEndDate()`、既定では 2027-02-01 0時）までグループ数・メンバー数の上限だけ Premium と同じにする。**広告は消さない**（UI 上の名称は「早期登録特典」）。特典はアカウント作成直後から有効。
 - 判定はクライアントで行い、クライアントから書き換えられない値だけを使う: アカウント作成日時は Firebase Auth の `user.metadata.creationTime`、課金開始日は Firestore の値（取得失敗時は既定値）。Firestore の `purchaseType` は変更しない（課金・家族特典の Functions の処理と干渉させないため）。
-- `isPremiumActiveProvider` は `subscriptionProvider` の Premium と `isPreOpenBenefitActiveProvider` の OR。Riverpod 外の広告判定（`AdService.shouldShowSignInAd()` / `shouldShowBannerAd()`）は `PreOpenBenefitService.isActiveForCurrentUser()` を見る。`multiModeBlockedByAdConsentProvider` も特典中は禁止しない。
+- `isPremiumActiveProvider`（上限の判定に使う）は `subscriptionProvider` の Premium と `isPreOpenBenefitActiveProvider` の OR。広告の判定（`shouldShowAdsProvider`、`AdService.shouldShowSignInAd()` / `shouldShowBannerAd()`）は特典を見ず、課金・無料体験だけを見る。`multiModeBlockedByAdConsentProvider` も特典中の利用者を禁止の対象にする（広告が出るため）。
 - `preOpenBenefitProvider` は終了日時に再評価する（最大1日ごとのタイマー）。読み込み中は `groupLimitStatusProvider` で超過扱いにしない。
-- `PurchasePlanPanel` は特典中でも購入ボタンを表示し（特典終了前に加入できるように）、「プレオープン特典を利用中」と終了日を案内する。購入ボタンの表示判定は `subscriptionProvider` の Premium（課金・無料体験）だけで行う。
+- `PurchasePlanPanel` は特典中でも購入ボタンを表示し（特典終了前に加入できるように）、「早期登録特典を利用中」と終了日（広告は消えない旨を含む）を案内する。購入ボタンの表示判定は `subscriptionProvider` の Premium（課金・無料体験）だけで行う。
 - 特典の案内は `PreOpenBenefitNotice`（`lib/widgets/settings/pre_open_benefit_notice.dart`）に共通化している。`PurchasePlanPanel.isAvailable` が `false` の環境（ビルド49以降は該当なし）では、設定画面に `PreOpenBenefitPanel` で案内だけを表示し、購入ボタンなど課金関連の UI は出さない。
 - 期間を変えるときは `SubscriptionSalesConfig.preOpenBenefitMonths` と `docs/specifications/premium_plan.md` を一緒に更新する。
 

@@ -1,6 +1,6 @@
 /// Premiumプランの新規受付期間。
 ///
-/// 課金開始日より前はプレ公開期間として新規購入を受け付けない。
+/// [purchasesOpen] が false の間、課金開始日より前はプレ公開期間として新規購入を受け付けない。
 /// 課金開始日は Firestore の [firestoreDocPath] ドキュメントで管理する。
 class SubscriptionSalesConfig {
   /// Canonical public page for Premium plan features, pricing, and availability.
@@ -15,6 +15,12 @@ class SubscriptionSalesConfig {
 
   /// Firestore から取得できない場合に使う課金開始日（端末のローカル時刻）。
   static final DateTime defaultSalesStartDate = DateTime(2027, 1, 1);
+
+  /// 1.2.0+50 から Premium の新規購入を受け付けるか。
+  ///
+  /// true の間は課金開始日（Firestore / 既定値）より前でも購入できる。
+  /// 課金開始日はプレオープン特典の基準日としてだけ使い続ける。
+  static const bool purchasesOpen = true;
 
   /// [now] の時点で [startDate] からの新規受付が始まっているか。
   static bool isSalesOpen(DateTime startDate, [DateTime? now]) {
