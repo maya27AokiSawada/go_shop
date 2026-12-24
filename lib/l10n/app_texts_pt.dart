@@ -1142,6 +1142,28 @@ class AppTextsPt extends AppTextsEn {
   String notifYouLeft(String group) => 'Você saiu de "$group"';
 
   @override
+  String notifRemovedFromGroup(String group) => 'Você foi removido de "$group"';
+
+  @override
+  String notifMemberRemoved(String name, String group) =>
+      '$name foi removido de "$group"';
+
+  @override
+  String removeMemberConfirm(String name) => 'Remover $name deste grupo?';
+
+  @override
+  String get removeMemberWarning =>
+      'Este membro não poderá mais ver as listas nem os quadros brancos do grupo.\nOs itens adicionados por ele continuarão no grupo.\nSerá necessário um novo convite para retornar.';
+
+  @override
+  String get removeMemberFailed =>
+      'Não foi possível remover o membro. Verifique a conexão e tente novamente.';
+
+  @override
+  String memberRemoved(String name) => '$name foi removido';
+
+
+  @override
   String notifItemAdded(String name, String item, String list) =>
       '$name adicionou "$item" em "$list"';
 
@@ -1314,7 +1336,7 @@ class AppTextsPt extends AppTextsEn {
 
   @override
   String get tipMemberScreenBody =>
-      'Toque -> alterar função (dono) ou ver info, toque duplo -> quadro branco.';
+      'Toque -> alterar função (dono) ou ver info, toque duplo -> quadro branco, toque longo -> remover membro (dono).';
 
   @override
   String get helpBasicUsage => 'Uso básico';

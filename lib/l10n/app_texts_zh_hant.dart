@@ -1094,6 +1094,28 @@ class AppTextsZhHant extends AppTextsEn {
   String notifYouLeft(String group) => '你已離開 "$group"';
 
   @override
+  String notifRemovedFromGroup(String group) => '你已被移出 "$group"';
+
+  @override
+  String notifMemberRemoved(String name, String group) =>
+      '$name 已被移出 "$group"';
+
+  @override
+  String removeMemberConfirm(String name) => '要將 $name 移出該群組嗎？';
+
+  @override
+  String get removeMemberWarning =>
+      '該成員將無法再檢視群組的清單和白板。\n其新增的項目會保留在群組中。\n若要重新加入需再次邀請。';
+
+  @override
+  String get removeMemberFailed =>
+      '無法移除成員。請檢查網路連線後重試。';
+
+  @override
+  String memberRemoved(String name) => '已移除 $name';
+
+
+  @override
   String notifItemAdded(String name, String item, String list) =>
       '$name 在 "$list" 中新增了 "$item"';
 
@@ -1257,7 +1279,7 @@ class AppTextsZhHant extends AppTextsEn {
   String get tipMemberScreenTitle => '成員頁面';
 
   @override
-  String get tipMemberScreenBody => '點選 -> 修改角色（擁有者）或檢視資訊，雙擊 -> 白板。';
+  String get tipMemberScreenBody => '點選 -> 修改角色（擁有者）或檢視資訊，雙擊 -> 白板，長按 -> 移除成員（擁有者）。';
 
   @override
   String get helpBasicUsage => '基本使用';

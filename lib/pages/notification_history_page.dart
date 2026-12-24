@@ -304,9 +304,15 @@ class _NotificationHistoryPageState
         if (leftUser.isNotEmpty) {
           return texts.notifMemberLeft(leftUser, groupName);
         }
+        final removedUser = (m['removedUserName'] ?? '') as String;
+        if (removedUser.isNotEmpty) {
+          return texts.notifMemberRemoved(removedUser, groupName);
+        }
         return notification.message;
       case NotificationType.groupLeft:
-        return texts.notifYouLeft(groupName);
+        return m['removedByOwner'] == true
+            ? texts.notifRemovedFromGroup(groupName)
+            : texts.notifYouLeft(groupName);
       case NotificationType.itemAdded:
         return texts.notifItemAdded(name, itemName, listName);
       case NotificationType.itemRemoved:

@@ -187,7 +187,7 @@
 **主要機能**:
 
 - **QRコード生成**: QRInvitationServiceで軽量招待データ作成
-- **招待タイプ切り替え**: individual（1人招待） / friend（友達招待）
+- **招待タイプ**: 常に individual（friend は 2026-12-24 に廃止し、選択欄を削除）
 - **QRコード表示**: 250x250サイズ、qr_flutterパッケージ使用
 - **招待データ内容**:
   - `invitationId`: Firestore招待ドキュメントID

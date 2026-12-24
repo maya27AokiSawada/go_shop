@@ -8,12 +8,14 @@ import '../providers/whiteboard_provider.dart';
 import '../providers/auth_provider.dart';
 import '../providers/shared_group_provider.dart';
 import '../pages/whiteboard_editor_page.dart';
+import '../services/group_member_removal_service.dart';
 import '../services/personal_whiteboard_cache_service.dart';
 import '../utils/app_logger.dart';
 import '../utils/snackbar_helper.dart';
 import '../l10n/l10n.dart';
 
-/// グループメンバータイル（タップでロール変更、ダブルタップで個人用ホワイトボード編集）
+/// グループメンバータイル
+/// （タップでロール変更、ダブルタップで個人用ホワイトボード編集、長押しでメンバー削除）
 class MemberTileWithWhiteboard extends ConsumerStatefulWidget {
   final SharedGroupMember member;
   final String groupId;
@@ -34,6 +36,7 @@ class _MemberTileWithWhiteboardState
   static const Duration _personalWhiteboardFetchTimeout = Duration(seconds: 20);
 
   bool _isOpening = false;
+  bool _isRemoving = false;
 
   SharedGroupMember get member => widget.member;
   String get groupId => widget.groupId;
@@ -64,6 +67,9 @@ class _MemberTileWithWhiteboardState
                 m.role == SharedGroupRole.manager) ==
             true;
 
+    // 長押しで削除できるのはオーナーだけ。オーナー自身は対象外
+    final canRemove = isOwner && member.memberId != group!.ownerUid;
+
     return GestureDetector(
       onDoubleTap:
           _isOpening ? null : () => _openPersonalWhiteboard(context, ref),
@@ -72,6 +78,9 @@ class _MemberTileWithWhiteboardState
             ? null
             : () => _handleTap(context, ref,
                 isOwner: isOwner, isManager: isManager, group: group),
+        onLongPress: canRemove && !_isOpening && !_isRemoving
+            ? _confirmRemoveMember
+            : null,
         leading: CircleAvatar(
           backgroundColor: _getRoleColor(currentMember.role),
           child: Text(
@@ -109,7 +118,7 @@ class _MemberTileWithWhiteboardState
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),
-        trailing: _isOpening
+        trailing: _isOpening || _isRemoving
             ? const SizedBox(
                 width: 20,
                 height: 20,
@@ -238,6 +247,58 @@ class _MemberTileWithWhiteboardState
         ],
       ),
     );
+  }
+
+  /// メンバーの削除を確認して実行する（オーナー専用）
+  Future<void> _confirmRemoveMember() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(texts.removeMember),
+        content: Text(
+          '${texts.removeMemberConfirm(member.name)}\n\n${texts.removeMemberWarning}',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(texts.cancel),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red,
+              foregroundColor: Colors.white,
+            ),
+            child: Text(texts.delete),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    // 削除に成功するとこのタイル自体が消えるため、先に取得しておく
+    final messenger = ScaffoldMessenger.of(context);
+    final removedName = member.name;
+    setState(() => _isRemoving = true);
+    try {
+      await ref.read(groupMemberRemovalServiceProvider).removeMember(
+            groupId: groupId,
+            memberUid: member.memberId,
+          );
+      messenger.showSnackBar(
+        SnackBar(content: Text(texts.memberRemoved(removedName))),
+      );
+    } catch (e, stackTrace) {
+      AppLogger.error('❌ [MEMBER_TILE] メンバー削除エラー: $e', e, stackTrace);
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(texts.removeMemberFailed),
+          backgroundColor: Colors.red,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _isRemoving = false);
+    }
   }
 
   /// メンバー情報表示ダイアログ（オーナー以外向け）

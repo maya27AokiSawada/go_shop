@@ -25,7 +25,6 @@ class _GroupInvitationPageState extends ConsumerState<GroupInvitationPage> {
   String? _qrData;
   bool _isLoading = true;
   String? _errorMessage;
-  String _invitationType = 'individual'; // 'individual' または 'friend'
   final int _maxUses = 5; // 招待の最大使用回数
 
   @override
@@ -48,7 +47,7 @@ class _GroupInvitationPageState extends ConsumerState<GroupInvitationPage> {
         groupName: widget.group.groupName,
         groupOwnerUid: widget.group.ownerUid ?? '',
         groupAllowedUids: widget.group.allowedUid,
-        invitationType: _invitationType,
+        invitationType: 'individual', // フレンド招待は廃止
       );
 
       Log.info('✅ [QR_PAGE] 招待データ作成完了: ${invitationData['invitationId']}');
@@ -163,58 +162,6 @@ class _GroupInvitationPageState extends ConsumerState<GroupInvitationPage> {
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                           color: Colors.grey[600],
                         ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-
-          const SizedBox(height: 24),
-
-          // 招待タイプ選択セクション
-          Card(
-            elevation: 4,
-            child: Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    texts.inviteType,
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
-                  ),
-                  const SizedBox(height: 16),
-                  // ignore: deprecated_member_use
-                  RadioListTile<String>(
-                    title: Text(texts.individualGroupInvite),
-                    subtitle: Text(texts.individualGroupInviteDesc),
-                    value: 'individual',
-                    // ignore: deprecated_member_use
-                    groupValue: _invitationType,
-                    // ignore: deprecated_member_use
-                    onChanged: (value) {
-                      setState(() {
-                        _invitationType = value!;
-                        _generateInvitation(); // 招待データを再生成
-                      });
-                    },
-                  ),
-                  // ignore: deprecated_member_use
-                  RadioListTile<String>(
-                    title: Text(texts.friendInvite),
-                    subtitle: Text(texts.friendInviteDesc),
-                    value: 'friend',
-                    // ignore: deprecated_member_use
-                    groupValue: _invitationType,
-                    // ignore: deprecated_member_use
-                    onChanged: (value) {
-                      setState(() {
-                        _invitationType = value!;
-                        _generateInvitation(); // 招待データを再生成
-                      });
-                    },
                   ),
                 ],
               ),

@@ -804,9 +804,10 @@ class GroupListWidget extends ConsumerWidget {
       }
 
       // 4. 当該グループに紐づくすべての買い物リスト（SharedList）をローカルHiveから削除する
-      final sharedListRepo = ref.read(sharedListRepositoryProvider);
+      // （残るメンバーのリストを消さないよう、必ずHive専用のリポジトリを使う）
+      final hiveListRepo = ref.read(hiveSharedListRepositoryProvider);
       try {
-        await sharedListRepo.deleteSharedListsByGroupId(group.groupId);
+        await hiveListRepo.deleteSharedListsByGroupId(group.groupId);
         AppLogger.info('🚪 [GROUP_LEAVE] 紐づく買い物リストのローカル削除完了');
       } catch (e) {
         AppLogger.warning('⚠️ [GROUP_LEAVE] 紐づく買い物リストの削除に失敗（無視します）: $e');

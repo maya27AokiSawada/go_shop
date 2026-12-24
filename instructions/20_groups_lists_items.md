@@ -118,6 +118,12 @@ items: existingGroups
   - **重要（UX改善/他者オーナーオフライン対策）**: ネットワーク切断や他オーナーのオフライン状態に影響されることなく即座に離脱を完了させるため、ローカルの Hive から当該グループと紐づくすべての買い物リスト（SharedList）を即座に削除（論理・物理削除）し、さらに `allGroupsProvider` を `ref.invalidate` して UI を即座にリアクティブ更新・反映する。
   - オーナーは離脱不可（削除のみ）
 
+- **メンバー削除**（オーナーのみ・メンバー管理画面でメンバータイルを長押し）
+  - `GroupMemberRemovalService.removeMember()` で行う。UI の表示条件だけでなく、サービス側でも `ownerUid` を確認する。
+  - Firestore への反映を確認してから完了とする。サーバーに届かなければ失敗させ、何も変更しない。
+  - `SharedGroupRepository.removeMember()` は使わない（Firestore への反映を待たず、失敗してもログに出すだけで、dev では書き込まない）。
+  - 反映後に鍵をローテーションし、本人へ `groupLeft`（`metadata.removedByOwner: true`）、残りのメンバーへ `groupUpdated`（`metadata.removedUserName`）を送る。
+
 ---
 
 ## 5.1 リスト削除権限

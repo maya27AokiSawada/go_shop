@@ -1341,7 +1341,7 @@ class AppTextsEn extends AppTexts {
   String get tipMemberScreenTitle => 'Members screen';
   @override
   String get tipMemberScreenBody =>
-      'Tap → change role (owner) or view info, double-tap → whiteboard.';
+      'Tap → change role (owner) or view info, double-tap → whiteboard, long-press → remove member (owner).';
 
   // Sync status icons
   @override
@@ -1782,6 +1782,28 @@ class AppTextsEn extends AppTexts {
   String notifMemberLeft(String name, String group) => '$name left "$group"';
   @override
   String notifYouLeft(String group) => 'You left "$group"';
+
+  @override
+  String notifRemovedFromGroup(String group) => 'You were removed from "$group"';
+
+  @override
+  String notifMemberRemoved(String name, String group) =>
+      '$name was removed from "$group"';
+
+  @override
+  String removeMemberConfirm(String name) => 'Remove $name from this group?';
+
+  @override
+  String get removeMemberWarning =>
+      "This member will no longer be able to see the group's lists or whiteboards.\nItems they added will stay in the group.\nThey will need an invitation to rejoin.";
+
+  @override
+  String get removeMemberFailed =>
+      'Could not remove the member. Check your connection and try again.';
+
+  @override
+  String memberRemoved(String name) => '$name was removed';
+
   @override
   String notifItemAdded(String name, String item, String list) =>
       '$name added "$item" to "$list"';

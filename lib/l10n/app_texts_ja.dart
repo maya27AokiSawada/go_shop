@@ -1286,7 +1286,7 @@ class AppTextsJa extends AppTexts {
   String get tipMemberScreenTitle => 'メンバー一覧画面';
   @override
   String get tipMemberScreenBody =>
-      'メンバータップ→ロール変更（オーナー）または情報表示、ダブルタップ→ホワイトボード。';
+      'メンバータップ→ロール変更（オーナー）または情報表示、ダブルタップ→ホワイトボード、長押し→メンバーを削除（オーナー）。';
 
   // 同期状態アイコン
   @override
@@ -1718,6 +1718,28 @@ class AppTextsJa extends AppTexts {
       '$name が「$group」から退出しました';
   @override
   String notifYouLeft(String group) => '「$group」から退出しました';
+
+  @override
+  String notifRemovedFromGroup(String group) => '「$group」のメンバーから削除されました';
+
+  @override
+  String notifMemberRemoved(String name, String group) =>
+      '$name さんが「$group」のメンバーから削除されました';
+
+  @override
+  String removeMemberConfirm(String name) => '$name さんをグループから削除しますか？';
+
+  @override
+  String get removeMemberWarning =>
+      'このメンバーはグループのリストやホワイトボードを見られなくなります。\n追加したアイテムはグループに残ります。\n再度参加するには、招待が必要です。';
+
+  @override
+  String get removeMemberFailed =>
+      'メンバーを削除できませんでした。通信状態を確認して、もう一度お試しください。';
+
+  @override
+  String memberRemoved(String name) => '$name さんを削除しました';
+
   @override
   String notifItemAdded(String name, String item, String list) =>
       '$name が「$list」に「$item」を追加しました';

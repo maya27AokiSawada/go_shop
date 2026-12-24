@@ -907,6 +907,12 @@ abstract class AppTexts {
   String notifGroupDeleted(String name, String group);
   String notifMemberLeft(String name, String group);
   String notifYouLeft(String group);
+  String notifRemovedFromGroup(String group);
+  String notifMemberRemoved(String name, String group);
+  String removeMemberConfirm(String name);
+  String get removeMemberWarning;
+  String get removeMemberFailed;
+  String memberRemoved(String name);
   String notifItemAdded(String name, String item, String list);
   String notifItemRemoved(String name, String item, String list);
   String notifItemPurchased(String name, String item, String list);
