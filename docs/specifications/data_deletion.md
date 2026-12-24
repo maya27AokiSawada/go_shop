@@ -52,6 +52,8 @@ We will delete your account and data within **3 business days**.
 - Account deletion is **irreversible**. Data cannot be recovered after deletion.
 - If you are a group owner, the group and its data will also be deleted. Other members will lose access to that group.
 - If you are a group member (not owner), you will be removed from the group. The group itself will remain for other members, including the lists and items you added to it.
+- Backups are deleted after about 5 days. Purchase verification records are kept after account deletion to prevent abuse and handle refunds and similar matters.
+- Deleting your account does not cancel a Premium subscription. Cancel it in the App Store or Google Play.
 
 ---
 
@@ -96,6 +98,8 @@ GoShoppingでは、いつでもアカウントと関連するすべてのデー�
 - アカウント削除は **取り消せません**。削除後にデータを復元することはできません。
 - グループオーナーの場合、そのグループとデータも削除されます。他のメンバーはそのグループにアクセスできなくなります。
 - グループメンバー（オーナー以外）の場合、グループから除外されます。グループ自体は、そこに追加したリストやアイテムも含めて、他のメンバーのために残ります。
+- バックアップは約5日後に削除されます。購入の確認記録は、不正利用の防止と返金などの対応のため、アカウント削除後も保管します。
+- アカウントを削除しても Premium の定期購入は解約されません。App Store または Google Play で解約してください。
 
 ---
 

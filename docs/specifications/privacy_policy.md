@@ -1,6 +1,6 @@
 # プライバシーポリシー
 
-**最終更新日: 2026年7月1日**
+**最終更新日: 2026年12月24日**
 
 [English Version](#english-version)
 
@@ -25,7 +25,19 @@ GoShopping（以下「本アプリ」）は、木之本すもも企画（以下�
 - デバイスモデル
 - OS バージョン
 - アプリバージョン
-- クラッシュレポート（エラー発生時）
+- クラッシュレポート（エラー発生時）※Windows 版では、エラー発生時のアプリ画面のスクリーンショットを含みます
+
+### 1.4 購入情報
+
+- Premium プランの購入状況（商品、有効期限、ストアの取引識別子など）
+- 家族特典クーポンの利用状況（発行者と利用者のディスプレイネームを含む）
+
+クレジットカード番号などの決済情報は App Store / Google Play が取り扱い、本アプリは取得しません。
+
+### 1.5 広告に関する情報（Android / iOS）
+
+- 広告への同意状況
+- Google AdMob が広告配信のために取得する情報（広告識別子、IPアドレス、端末情報、広告の表示・操作状況など）
 
 ## 2. 情報の利用目的
 
@@ -35,6 +47,7 @@ GoShopping（以下「本アプリ」）は、木之本すもも企画（以下�
 - 買い物リスト・TODOリストの保存・同期
 - グループメンバー間の共有機能
 - 通知配信
+- 購入の確認と Premium プランの提供
 
 ### 2.2 サービス改善
 
@@ -49,10 +62,11 @@ GoShopping（以下「本アプリ」）は、木之本すもも企画（以下�
 
 #### 広告表示のポリシー
 
-本アプリはインタースティシャル広告（全画面広告）を表示しますが、**新規インストールから90日間は表示しません**。90日経過後は以下の条件を満たした場合にのみ表示されます。
+Free プランでは、Android / iOS 版のホーム画面とグループ一覧にバナー広告を表示します。Premium プランでは広告を表示しません。インタースティシャル広告（全画面広告）は現在表示していません。
 
-- 1日の表示回数: 最大3回
-- 前回表示からの間隔: 30分以上
+#### 広告への同意
+
+欧州経済領域（EEA）・英国など、法令で同意の確認が必要な地域では、広告の表示前に同意フォームを表示します。同意内容の変更や取り消しは、アプリ内「設定」の「広告のプライバシー設定」から行えます（対象地域のみ表示されます）。
 
 ## 3. 情報の保存場所
 
@@ -60,9 +74,10 @@ GoShopping（以下「本アプリ」）は、木之本すもも企画（以下�
 
 - 認証情報: Firebase Authentication
 - アプリデータ: Cloud Firestore
+- バックアップ: Cloud Storage for Firebase
 - クラッシュレポート（Android/iOS）: Firebase Crashlytics
 - クラッシュレポート（Windows）: Sentry
-- データセンター: 東京リージョン（asia-northeast1）
+- データセンター: 東京リージョン（asia-northeast1）※Cloud Firestore
 
 #### Cloud Firestore に保存される具体的なデータ
 
@@ -71,12 +86,14 @@ GoShopping（以下「本アプリ」）は、木之本すもも企画（以下�
 | データ種別     | 保存内容                                      |
 | -------------- | --------------------------------------------- |
 | アカウント情報 | メールアドレス、ディスプレイネーム            |
-| グループ情報   | グループ名、グループID、メンバーのUID・表示名 |
+| グループ情報   | グループ名、グループID、メンバーのUID・役割。メンバーの表示名・連絡先（メールアドレスなど）はグループ鍵で暗号化 |
 | 買い物リスト   | リスト名、各アイテムの購入状態                |
 | 共有アイテム   | `name` はグループ鍵で暗号化済み、復号後に表示 |
 | 鍵交換データ   | `encryptedGroupKey` などの暗号鍵情報          |
 | ホワイトボード | 描画ストロークデータ                          |
 | 通知履歴       | 通知本文、送受信者UID、タイムスタンプ         |
+| 購入情報       | 購入プラン、商品、有効期限、取引識別子、家族特典の利用状況 |
+| 広告の同意状況 | 同意の状態、広告表示の可否、OSの種類（Android / iOS） |
 
 ### 3.2 ローカルストレージ（デバイス内）
 
@@ -104,18 +121,22 @@ Cloud Firestore に保存されたデータは **本アプリのプロジェク�
 
 #### Firebase（Google LLC）
 
-- 目的: ユーザー認証、データ保存、クラッシュレポート
+- 目的: ユーザー認証、データ保存、クラッシュレポート、不正アクセスの防止（App Check）
 - プライバシーポリシー: <https://firebase.google.com/support/privacy>
 
 #### AdMob（Google LLC）
 
-- 目的: 広告配信
+- 目的: 広告配信、広告への同意の管理
 - プライバシーポリシー: <https://support.google.com/admob/answer/6128543>
+
+#### App Store（Apple Inc.）/ Google Play（Google LLC）
+
+- 目的: Premium プランの決済、購入の確認
 
 #### Sentry（Functional Software, Inc.）
 
 - 目的: クラッシュレポート・エラー監視（主に Windows 環境）
-- 収集情報: クラッシュ発生時のスタックトレース、デバイス情報、OSバージョン、アプリバージョン
+- 収集情報: クラッシュ発生時のスタックトレースとアプリ画面のスクリーンショット、動作性能の情報、デバイス情報、OSバージョン、アプリバージョン
 - プライバシーポリシー: <https://sentry.io/privacy/>
 
 ### 4.5 運営者によるアクセス
@@ -136,7 +157,9 @@ Cloud Firestore に保存されたデータは **本アプリのプロジェク�
 - **アカウント情報**: アカウント削除まで
 - **買い物リストデータ**: ユーザーが削除するまで
 - **クラッシュレポート**: 90日間
-- **ローカルキャッシュ**: アプリアンインストールまで
+- **ローカルキャッシュ**: サインアウト、アカウント削除、またはアプリアンインストールまで
+- **バックアップ**: グループ（リスト・ホワイトボードを含む）と通知のデータを毎日バックアップし、約5日間保管した後に削除
+- **購入の確認記録**: 不正利用の防止と返金などの対応のため、アカウント削除後も保管
 
 ## 6. データの削除
 
@@ -145,17 +168,21 @@ Cloud Firestore に保存されたデータは **本アプリのプロジェク�
 ユーザーはいつでもアカウントを削除できます。アカウント削除後、以下のデータが削除されます。
 
 - アカウント情報
-- 個人の買い物リストデータ
-- グループ情報（オーナーの場合）
+- オーナーになっているグループと、その中のリスト・アイテム・ホワイトボード
+- 参加しているグループ内の、自分のメンバー情報と個人用ホワイトボード
+- 通知履歴
+
+他の人がオーナーのグループに追加したリストやアイテムは、そのグループのメンバーのために残ります。バックアップと購入の確認記録の扱いは「5. データの保持期間」のとおりです。
 
 ### 6.2 削除方法
 
 #### アプリ内からの削除（推奨）
 
-1. アプリ内「設定」→「アカウント削除」を選択
-2. 削除確認ダイアログで「削除する」を選択
+1. アプリ内「設定」→「アカウントを削除」を選択
+2. 削除確認ダイアログで「削除」を選択
 3. 最終確認で「完全に削除」を選択
-4. 即座にアカウントとデータが削除されます
+4. パスワードを入力して再認証
+5. 即座にアカウントとデータが削除されます
 
 #### メールでの削除依頼
 
@@ -172,7 +199,7 @@ Cloud Firestore に保存されたデータは **本アプリのプロジェク�
 本アプリは以下のセキュリティ対策を実施しています。
 
 - パスワードの暗号化保存
-- 共有アイテム名とグループ鍵の暗号化保存
+- 共有アイテム名、メンバーの表示名・連絡先、グループ鍵の暗号化保存
 - 鍵交換時の復号・再暗号化の制御
 - 通信の暗号化（HTTPS/TLS）
 - Firebase Security Rules によるアクセス制御
@@ -187,7 +214,7 @@ Cloud Firestore に保存されたデータへのアクセスは Firebase Securi
 - **鍵交換データ**: `encryptedGroupKey` などの鍵配布情報は、各メンバー固有の秘密情報で復号可能な形式で保存されます。
 - **ユーザープロファイル（メールアドレス・ディスプレイネーム）**: 本人のみ読み書きが可能です。
 - **通知データ**: 送信先として指定されたユーザー本人のみ読み取りが可能です。
-- **システム管理者（開発者）によるアクセス**: §4.3 に記載した目的（メンテナンス・セキュリティ監査・ユーザーサポート）に限り、最小限の範囲でアクセスします。
+- **システム管理者（開発者）によるアクセス**: §4.5 に記載した目的に限り、最小限の範囲でアクセスします。
 
 ### 7.2 ディスプレイネームについて
 
@@ -228,7 +255,7 @@ Cloud Firestore に保存されたデータへのアクセスは Firebase Securi
 
 # Privacy Policy
 
-**Last Updated: July 1, 2026**
+**Last Updated: December 24, 2026**
 
 GoShopping (hereinafter "the App") is a shopping list and TODO list sharing application provided by Kinomoto Sumomo Planning (hereinafter "the Operator"). This Privacy Policy explains how we handle personal information in the App.
 
@@ -251,7 +278,19 @@ GoShopping (hereinafter "the App") is a shopping list and TODO list sharing appl
 - Device model
 - OS version
 - App version
-- Crash reports (when errors occur)
+- Crash reports (when errors occur). On Windows, these include a screenshot of the app screen at the time of the error
+
+### 1.4 Purchase Information
+
+- Premium plan purchase status (product, expiration date, store transaction identifiers, etc.)
+- Family benefit coupon usage (including the display names of the issuer and the people using it)
+
+Payment details such as credit card numbers are handled by the App Store / Google Play and are never obtained by the App.
+
+### 1.5 Advertising Information (Android / iOS)
+
+- Ad consent status
+- Information collected by Google AdMob to deliver ads (advertising identifier, IP address, device information, ad views and interactions, etc.)
 
 ## 2. How We Use Information
 
@@ -261,6 +300,7 @@ GoShopping (hereinafter "the App") is a shopping list and TODO list sharing appl
 - Shopping list storage and synchronization
 - Sharing features among group members
 - Notification delivery
+- Purchase verification and provision of the Premium plan
 
 ### 2.2 Service Improvement
 
@@ -273,15 +313,24 @@ GoShopping (hereinafter "the App") is a shopping list and TODO list sharing appl
 - Display of ads
 - Ad performance measurement
 
+#### Ad Display Policy
+
+On the Free plan, the Android / iOS app shows banner ads on the home screen and the group list. No ads are shown on the Premium plan. Interstitial (full-screen) ads are not currently shown.
+
+#### Ad Consent
+
+In regions where consent is legally required, such as the European Economic Area (EEA) and the United Kingdom, a consent form is shown before ads are displayed. You can change or withdraw your consent from the ad privacy settings in the app's Settings screen (shown only in applicable regions).
+
 ## 3. Where Information Is Stored
 
 ### 3.1 Firebase Services (Google Cloud Platform)
 
 - Authentication: Firebase Authentication
 - App data: Cloud Firestore
+- Backups: Cloud Storage for Firebase
 - Crash reports (Android/iOS): Firebase Crashlytics
 - Crash reports (Windows): Sentry
-- Data center: Tokyo region (asia-northeast1)
+- Data center: Tokyo region (asia-northeast1) for Cloud Firestore
 
 #### Data Specifically Stored in Cloud Firestore
 
@@ -290,10 +339,14 @@ The following data is stored in Cloud Firestore:
 | Data Type           | Content                                                |
 | ------------------- | ------------------------------------------------------ |
 | Account information | Email address, display name                            |
-| Group information   | Group name, group ID, member UIDs and display names    |
-| Shopping lists      | List names, item names, purchase status                |
+| Group information   | Group name, group ID, member UIDs and roles. Member display names and contact details (such as email addresses) are encrypted with the group key |
+| Shopping lists      | List names, purchase status of each item               |
+| Shared items        | `name` is encrypted with the group key and shown after decryption |
+| Key exchange data   | Encryption key information such as `encryptedGroupKey` |
 | Whiteboard          | Drawing stroke data                                    |
 | Notifications       | Notification message, sender/recipient UIDs, timestamp |
+| Purchase information | Plan, product, expiration date, transaction identifiers, family benefit usage |
+| Ad consent status   | Consent state, whether ads can be shown, OS type (Android / iOS) |
 
 ### 3.2 Local Storage (On Device)
 
@@ -323,24 +376,23 @@ The App uses the following services:
 
 #### Firebase (Google LLC)
 
-- Purpose: User authentication, data storage, crash reporting
+- Purpose: User authentication, data storage, crash reporting, prevention of unauthorized access (App Check)
 - Privacy Policy: <https://firebase.google.com/support/privacy>
 
 #### AdMob (Google LLC)
 
-- Purpose: Ad delivery
+- Purpose: Ad delivery and ad consent management
 - Privacy Policy: <https://support.google.com/admob/answer/6128543>
+
+#### App Store (Apple Inc.) / Google Play (Google LLC)
+
+- Purpose: Payment for the Premium plan and purchase verification
 
 #### Sentry (Functional Software, Inc.)
 
 - Purpose: Crash reporting and error monitoring (primarily for Windows)
-- Information collected: Stack traces at crash time, device information, OS version, app version
+- Information collected: Stack traces and a screenshot of the app screen at crash time, performance data, device information, OS version, app version
 - Privacy Policy: <https://sentry.io/privacy/>
-
-**Ad Display Policy**: Interstitial (full-screen) ads are **not shown for the first 90 days after installation**. After 90 days, ads are shown only when all of the following conditions are met:
-
-- Maximum 3 times per day
-- At least 30 minutes since the last ad was shown
 
 ### 4.5 Operator Access
 
@@ -360,7 +412,9 @@ These accesses are conducted via encrypted communication and access logs are rec
 - **Account information**: Until account deletion
 - **Shopping list data**: Until deleted by user
 - **Crash reports**: 90 days
-- **Local cache**: Until app uninstallation
+- **Local cache**: Until sign-out, account deletion, or app uninstallation
+- **Backups**: Group data (including lists and whiteboards) and notifications are backed up daily, and backups are deleted after about 5 days
+- **Purchase verification records**: Kept after account deletion to prevent abuse and handle refunds and similar matters
 
 ## 6. Data Deletion
 
@@ -369,8 +423,11 @@ These accesses are conducted via encrypted communication and access logs are rec
 Users can delete their account at any time. After account deletion, the following data will be deleted:
 
 - Account information
-- Personal shopping list data
-- Group information (if owner)
+- Groups you own, including the lists, items, and whiteboards in them
+- Your member information and your personal whiteboard in groups you joined
+- Notification history
+
+Lists and items you added to groups owned by others remain for the members of those groups. Backups and purchase verification records are handled as described in "5. Data Retention Period".
 
 ### 6.2 Deletion Method
 
@@ -378,8 +435,9 @@ Users can delete their account at any time. After account deletion, the followin
 
 1. Go to "Settings" → "Delete Account" in the app
 2. Select "Delete" in the confirmation dialog
-3. Select "Complete Deletion" in the final confirmation
-4. Your account and data will be deleted immediately
+3. Select "Delete permanently" in the final confirmation
+4. Enter your password for re-authentication
+5. Your account and data will be deleted immediately
 
 #### Deletion Request by Email
 
@@ -396,6 +454,8 @@ We will delete your account and data within 3 business days of receiving your re
 The App implements the following security measures:
 
 - Encrypted password storage
+- Encrypted storage of shared item names, member display names and contact details, and group keys
+- Control of decryption and re-encryption during key exchange
 - Encrypted communication (HTTPS/TLS)
 - Access control via Firebase Security Rules
 - Regular security updates
@@ -404,10 +464,12 @@ The App implements the following security measures:
 
 Access to data stored in Cloud Firestore is strictly controlled by Firebase Security Rules.
 
-- **Group data (group names, list names, item names, etc.)**: Only members belonging to that group (users registered in `allowedUid`) can read or write. Users not in the group have no access whatsoever.
+- **Group data (group names, list names, etc.)**: Only members belonging to that group (users registered in `allowedUid`) can read or write. Users not in the group have no access whatsoever.
+- **Shared item names**: Stored encrypted with the group key and decrypted only when needed for display.
+- **Key exchange data**: Key distribution information such as `encryptedGroupKey` is stored in a form that each member can decrypt.
 - **User profile (email address, display name)**: Accessible only by the account holder.
 - **Notification data**: Only the intended recipient can read their own notifications.
-- **System administrator (developer) access**: Limited to the purposes described in §4.3 (maintenance, security audits, user support), with access minimized to what is strictly necessary.
+- **System administrator (developer) access**: Limited to the purposes described in §4.5, with access minimized to what is strictly necessary.
 
 ### 7.2 About Display Names
 
