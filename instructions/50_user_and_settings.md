@@ -119,7 +119,7 @@ await group.reference.update({
 - モード判定は `ref.watch(appUIModeProvider) == AppUIMode.single` を使う
 - `isSingle` が true のとき、グループ追加 FAB・リストDropdown・add/deleteボタンを非表示にする
 - single → multi 変更は Free / Premium 共通で利用可能。Free プランのグループ数・メンバー数上限は各操作側で適用する
-- ただし広告同意がなく広告を表示できない無料ユーザー（UMP の `canRequestAds()` が `false`）は single → multi を禁止する。判定は `multiModeBlockedByAdConsentProvider`（`lib/providers/ad_consent_provider.dart`）。`AppUIModeSwicherPanel` はスイッチを無効化し、注意文と「広告への同意を行う」ボタン（`AdService.requestConsentAgain()`）を表示する。課金ユーザー（Premium 等で広告非表示）は同意がなくてもマルチモードに切り替えられる。注意文は `PurchasePlanPanel.isAvailable` が `true` の環境では「Premium プランに加入しても利用できる」旨も表示する（iOS は課金パネル非表示中のため表示しない）。同意を拒否した EEA ユーザーや米国州でオプトアウトしたユーザーは制限付き広告が配信されるため対象外。multi → single は常に可能。同意状態を変える操作の後は provider を `invalidate` する
+- ただし広告同意がなく広告を表示できない無料ユーザー（UMP の `canRequestAds()` が `false`）は single → multi を禁止する。判定は `multiModeBlockedByAdConsentProvider`（`lib/providers/ad_consent_provider.dart`）。`AppUIModeSwicherPanel` はスイッチを無効化し、注意文と「広告への同意を行う」ボタン（`AdService.requestConsentAgain()`）を表示する。課金ユーザー（Premium 等で広告非表示）は同意がなくてもマルチモードに切り替えられる。注意文は `PurchasePlanPanel.isAvailable` が `true` の環境では「Premium プランに加入しても利用できる」旨も表示する。同意を拒否した EEA ユーザーや米国州でオプトアウトしたユーザーは制限付き広告が配信されるため対象外。multi → single は常に可能。同意状態を変える操作の後は provider を `invalidate` する
 - multi → single 変更は確認ダイアログを必ず表示する
 - **Hive に新フィールドを追加したら `UserSettingsAdapterOverride` の `read()` と `write()` を必ず更新する**（null安全のため `(fields[N] as Type?) ?? defaultValue` パターンを使う）
 - **新規ユーザーのデフォルトは `appUIMode: 0`（シングルモード）**。`firestore_user_name_service.dart` の `saveUserName()` で新規ドキュメント作成時に `appUIMode: 0` を明示設定すること。SharedPreferences に前ユーザーの stale な値（`1` = multi）が残っていても上書きされる。
@@ -216,7 +216,7 @@ deduplicatedGroups.sort((a, b) =>
 
 | enum 値                  | Firestore 値  | 広告制御                           | 価格                                                  |
 | ------------------------ | ------------- | ---------------------------------- | ----------------------------------------------------- |
-| `PurchaseType.free`      | `'free'`      | バナー・インタースティシャルあり   | 無料                                                  |
+| `PurchaseType.free`      | `'free'`      | バナーあり                          | 無料                                                  |
 | `PurchaseType.subscribe` | `'subscribe'` | **全広告非表示**                   | Premium月額（日本: ¥200/月、その他: おおむねUS$2/月） |
 | `PurchaseType.purchase`  | `'purchase'`  | **全広告非表示**                   | 早期ダウンロード特典（1年間・アプリ内販売なし）       |
 | `PurchaseType.family`    | `'family'`    | **全広告非表示**                   | 家族特典（Premium 利用者のクーポンで付与・無料）       |
@@ -251,7 +251,7 @@ deduplicatedGroups.sort((a, b) =>
 - 有効な別の家族特典を利用中のユーザーは入力できない。停止中（発行者の Premium が無効）なら新しいクーポンに乗り換えられる。
 - 発行・入力・解除は Callable（`issueFamilyCoupon` / `redeemFamilyCoupon` / `removeFamilyMember`、App Check 必須）だけで行う。クライアントは `familyCoupon` / `familyBenefit` / `purchaseType` を書き込めない（Security Rules で保護）。`familyCoupons` コレクションはクライアントから読み書き不可。
 - Firestore トリガー `syncFamilyBenefits`（`users/{uid}` の書き込み）が、発行者の Premium の有効/無効に合わせて家族の `purchaseType` を `family` / `free` に切り替える。アカウント削除時はクーポンと特典のつながりを片付ける。トリガーのリージョンは Firestore のロケーションと同じにする。
-- 設定画面の `FamilyCouponPanel` に表示する。iOS は課金パネルと同じく既定で非表示（`FamilyCouponPanel.isAvailable` = `PurchasePlanPanel.isAvailable`）。
+- 設定画面の `FamilyCouponPanel` に表示する。表示条件は課金パネルと同じ（`FamilyCouponPanel.isAvailable` = `PurchasePlanPanel.isAvailable`。ビルド49から iOS を含め常に `true`）。
 - dev でのテスト: dev ビルドの設定画面にある「課金状態の切替（開発用）」（`DevPurchaseTypeSwitcher`）で、ストアで購入せずに自分の `purchaseType` を `subscribe` / `free` に切り替えられる。書き込みは Callable `setDevPurchaseType`（`functions/dev_tools.js`）で行い、dev プロジェクト（`gotoshop-572b7`）以外では常に拒否する。本番と同じ `purchaseType` を書き換えるので、発行・入力・解除と、Premium が切れたときに家族を `free` に戻すトリガーまで本番と同じ流れで確認できる。
 
 ```
@@ -283,7 +283,7 @@ purchaseType: 'free' | 'subscribe' | 'purchase' | 'family'  // 課金タイプ�
 - `isPremiumActiveProvider` は `subscriptionProvider` の Premium と `isPreOpenBenefitActiveProvider` の OR。Riverpod 外の広告判定（`AdService.shouldShowSignInAd()` / `shouldShowBannerAd()`）は `PreOpenBenefitService.isActiveForCurrentUser()` を見る。`multiModeBlockedByAdConsentProvider` も特典中は禁止しない。
 - `preOpenBenefitProvider` は終了日時に再評価する（最大1日ごとのタイマー）。読み込み中は `groupLimitStatusProvider` で超過扱いにしない。
 - `PurchasePlanPanel` は特典中でも購入ボタンを表示し（特典終了前に加入できるように）、「プレオープン特典を利用中」と終了日を案内する。購入ボタンの表示判定は `subscriptionProvider` の Premium（課金・無料体験）だけで行う。
-- 特典の案内は `PreOpenBenefitNotice`（`lib/widgets/settings/pre_open_benefit_notice.dart`）に共通化している。`PurchasePlanPanel.isAvailable` が `false` の環境（iOS の課金開始前。TestFlight を含む）では、設定画面に `PreOpenBenefitPanel` で案内だけを表示し、購入ボタンなど課金関連の UI は出さない。
+- 特典の案内は `PreOpenBenefitNotice`（`lib/widgets/settings/pre_open_benefit_notice.dart`）に共通化している。`PurchasePlanPanel.isAvailable` が `false` の環境（ビルド49以降は該当なし）では、設定画面に `PreOpenBenefitPanel` で案内だけを表示し、購入ボタンなど課金関連の UI は出さない。
 - 期間を変えるときは `SubscriptionSalesConfig.preOpenBenefitMonths` と `docs/specifications/premium_plan.md` を一緒に更新する。
 
 ### 課金フロー
@@ -312,8 +312,9 @@ purchaseType: 'free' | 'subscribe' | 'purchase' | 'family'  // 課金タイプ�
 
 - `shouldShowSignInAd()`: 課金チェック → testingStatus確認 → インストール90日猶予 → 日次上限・間隔チェック
 - `shouldShowBannerAd()`: 課金チェックのみ（`hidesBannerAds`）
-- `hidesInterstitialAds` が `true`（subscribe/purchase）→ インタースティシャルをスキップ
-- `hidesBannerAds` が `true`（subscribe のみ）→ バナーをスキップ
+- `hidesInterstitialAds` が `true`（free 以外）→ インタースティシャルをスキップ
+- `hidesBannerAds` が `true`（free 以外）→ バナーをスキップ
+- **インタースティシャルは現在表示していない**: `AdService.showSignInAd()` を呼ぶ箇所がなく、実際に出る広告はバナーだけ
 - **`FeedbackPromptService.isTestingActive()` が `true`（Firestore `testingStatus/active.isTestingActive`）のとき、90日猶予チェックをスキップする**（開発・テスト用バイパス）
 
 ### 広告の同意（UMP / 欧州の規制）
@@ -341,7 +342,7 @@ adConsent: {
 ### 広告テストバイパスの手順
 
 1. Firestore コンソール → `testingStatus/active` ドキュメント → `isTestingActive: true` に設定
-2. アプリでサインイン → インタースティシャル広告が表示されることを確認
+2. `showSignInAd()` の呼び出しを復活させた場合に、サインイン後のインタースティシャル広告を確認する（現在は呼び出し元がなく表示されない）
 3. 確認後は必ず `isTestingActive: false` に戻す（本番ユーザーへの影響防止）
 
 ### セキュリティ注意事項

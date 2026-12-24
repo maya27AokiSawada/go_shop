@@ -15,7 +15,7 @@ Firebase Auth と Cloud Firestore を中心に、Hive をローカルキャッ�
 
 ## 現在の状態
 
-- 現在のアプリバージョンは `1.1.0+34` です。
+- 現在のアプリバージョンは `1.2.0+50` です。
 - 認証前提アプリです。主要機能はサインイン後に利用します。
 - データの正本は Firestore です。Hive はキャッシュおよびローカル保持に使います。
 - `Flavor.dev` と `Flavor.prod` はどちらも Firebase を使用します。
@@ -25,7 +25,7 @@ Firebase Auth と Cloud Firestore を中心に、Hive をローカルキャッ�
 - グループ共通鍵の生成・配布・ローテーションは、オーナー権限でのみ発火する設計に整理済みです。
 - QR 招待後の鍵交換、復号待ち再試行、Firestore Security Rules の整合性修正を反映済みです。
 - iOS / Firebase / Apple signing / flavor 設定の整合確認と運用整理を完了しています。
-- Freeプランは最大3グループ・各グループ最大10人、Premiumプランは上限なしです。
+- Freeプランは最大3グループ・各グループ最大10人、Premiumプランは最大20グループ・各グループ最大50人です。
 - Premium は月額・年払いを設定画面から有効化・購入復元できます。表示価格はストアのローカル価格を優先します。
 - Premium のサブスク商品IDは iOS が `goshopping2_` 接頭辞、Android は `goshopping_` / `goshopping-` 表記で、`PurchaseService` が `Platform.isIOS` で分岐します。
 
@@ -46,7 +46,7 @@ Firebase Auth と Cloud Firestore を中心に、Hive をローカルキャッ�
 - アイテム名の暗号化と再暗号化状態管理
 - オーナー限定の鍵ローテーションとメンバー追加フロー
 - ホワイトボード共有機能
-- Freeプランのグループ一覧下に表示されるバナー広告と、Premiumの広告非表示
+- Freeプランのバナー広告（ホーム画面とグループ一覧の下）と、Premiumの広告非表示
 - Premium サブスクリプション（月額・年払い、設定画面から購入・復元）
 - オフライン時も Firestore SDK の永続化機能を活かした動作
 - Riverpod ベースの状態管理
@@ -186,15 +186,11 @@ flutter analyze
 - 削除済みグループが回復同期で復活しないこと
 - QR 招待受諾フロー
 - ホワイトボード同期
-- 個人用ホワイトボードの `isPrivate` スイッチが切り替え後に正しい値を維持すること
 - `watchWhiteboard()` の pending write フィルターが保存直後の自己反映を防いでいること
 - 個人用ホワイトボードの編集可 / 編集不可が一覧と editor に即時反映されること
-- 同一ユーザー別端末でもホワイトボードのペンモード占有が正しく判定されること（userId + deviceId 両方で判定）
 - ペンモード OFF 後に Android / Windows が編集可能状態へ正しく復帰すること
 - アイテム連続追加時の操作テンポ
 - ペンモードを繰り返し ON/OFF しても詰まらないこと（`_isTogglingMode` フラグ・ウォッチドッグタイマー）
-- 同一ユーザー別端末の stale ロックが強制引き継ぎされること
-- acquireEditLock が 8 秒以内にタイムアウトしスピナーが解除されること
 - タイムアウト / ネットワーク問題時でも楽観的 UI でペンモードに入れること
 
 実機テストの詳細は `docs/daily_reports/` 配下を参照してください。
@@ -232,15 +228,12 @@ README には長い変更履歴を持たせず、日々の修正や検証ログ�
 - サインイン直後の Firestore 復元は、`SharedGroups` / `sharedLists` / `userSettings` の Hive Box が open 済みであることを前提にする必要があります
 - `data_version` / `hive_schema_version` の未保存状態は旧版ではなく初回起動として扱う必要があります
 - Firestore 書き込みに安易に `.timeout()` を付けると、SDK のオフラインキュー挙動を阻害します
-- `watchWhiteboard()` / `watchEditLock()` は `.where((s) => !s.metadata.hasPendingWrites)` で pending write スナップショットをスキップしないと、保存直後に古いデータで UI が上書きされることがあります
-- ホワイトボード編集ロックの deviceId ロードと `_watchEditLock()` 起動は直列にしないと (`deviceId == null` のまま lock 判定が走ると)、自端末の lock を他端末のものと誤認します
+- `watchWhiteboard()` は `.where((s) => !s.metadata.hasPendingWrites)` で pending write スナップショットをスキップしないと、保存直後に古いデータで UI が上書きされることがあります
 - 削除済みグループは回復同期時に通常更新より優先して扱い、復活させない前提で確認が必要です
 - Riverpod の `AsyncNotifier.build()` 内では依存関係追跡を壊さないよう実装方針に注意が必要です
 - 反復操作の成功スナックバーは長すぎると UX を悪化させるため、短時間表示を前提に設計した方が安全です
 - ホワイトボードのストローク分割は独自の距離しきい値ではなく、`signature` パッケージの `PointType` 境界を使う方が端末差に強いです
 - 個人用ホワイトボードの privacy 切り替えは `toggle` ではなく `Switch` の目標値をそのまま保存する方が race を避けやすいです
-- ホワイトボード編集ロックは `userId` だけでなく `deviceId` も含めて扱わないと、同一ユーザー別端末を自分自身の編集中と誤認しやすいです
-- ペンモード終了はリモート lock 解除完了を待ってから UI を戻すのではなく、ローカル UI を先に戻す方が端末差に強いです
 - Firestore / gRPC の `Failed to resolve name` は単発なら一時的な名前解決失敗のことがあるため、即 offline 判定せず再試行を挟む方が実運用に合います
 - 実機・ネットワーク環境依存の挙動差があるため、重要な変更は実機確認が前提です
 
