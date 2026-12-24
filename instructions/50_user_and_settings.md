@@ -128,6 +128,12 @@ await UserPreferencesService.saveAppUIMode(0);
 
 - `user_initialization_service.dart` の `_syncUserProfile()` は、Firestore にデータがなくローカルにある場合（新規ユーザー直後）は `localAppUIMode` を使わず `appUIMode: 0` を強制書き込みすること（`localAppUIMode` は前ユーザーの stale 値の可能性があるため）。
 
+### 起動時の初期画面
+
+- サインイン済み・シングルモード・グループ1件以上のときは、リスト画面（タブ2）を最初に表示する。それ以外はホーム画面（タブ0）
+- 判定は `resolveStartupPageIndex()`（`lib/providers/page_index_provider.dart`）。`app_initialize_widget.dart` の `_applyStartupPage()` が初期化の最後に1回だけ適用する
+- リスト画面はカレントグループが未選択だと復元に失敗するため、必ずグループを選択してからタブを切り替える
+
 ### グループの自動選択（シングルモード対応）
 
 `allGroupsProvider` は返却リストを `updatedAt` 降順でソートする。

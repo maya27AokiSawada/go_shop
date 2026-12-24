@@ -18,6 +18,7 @@ import '../flavors.dart';
 import '../config/app_mode_config.dart';
 import '../config/app_ui_mode_config.dart';
 import '../providers/app_ui_mode_provider.dart';
+import '../providers/page_index_provider.dart';
 import '../providers/user_settings_provider.dart';
 import '../providers/shared_group_provider.dart'; // forceSyncProvider
 import '../datastore/group_field_cipher.dart'; // sharedGroupCodecProvider
@@ -155,6 +156,10 @@ class _AppInitializeWidgetState extends ConsumerState<AppInitializeWidget> {
       });
       await _initializeUserServices();
 
+      // ステップ3: 最初に表示するページを決定
+      await _applyStartupPage();
+      if (!mounted) return;
+
       // 初期化完了
       setState(() {
         _isInitialized = true;
@@ -168,6 +173,44 @@ class _AppInitializeWidgetState extends ConsumerState<AppInitializeWidget> {
         _isInitialized = true; // エラーでも進行させる
         _initializationStatus = AppInitStatus.errorButContinue;
       });
+    }
+  }
+
+  /// 起動時に最初に表示するページを決める
+  ///
+  /// サインイン済みのシングルモードではリスト画面を開く。リスト画面は表示時に
+  /// カレントグループが必要なため、先に選択を確定させてから切り替える。
+  Future<void> _applyStartupPage() async {
+    try {
+      final isSignedIn = FirebaseAuth.instance.currentUser != null;
+      final uiMode = ref.read(appUIModeProvider);
+      if (!isSignedIn || uiMode != AppUIMode.single) return;
+
+      final groups = await ref
+          .read(allGroupsProvider.future)
+          .timeout(const Duration(seconds: 5));
+      if (!mounted) return;
+
+      final pageIndex = resolveStartupPageIndex(
+        isSignedIn: isSignedIn,
+        uiMode: uiMode,
+        hasGroup: groups.isNotEmpty,
+      );
+      if (pageIndex != listPageIndex) return;
+
+      final groupIdNotifier = ref.read(selectedGroupIdProvider.notifier);
+      final savedGroupId = await groupIdNotifier.getSavedGroupId();
+      if (!mounted) return;
+      final group =
+          groups.where((g) => g.groupId == savedGroupId).firstOrNull ??
+              groups.first;
+      await groupIdNotifier.selectGroup(group.groupId);
+      if (!mounted) return;
+
+      ref.read(pageIndexProvider.notifier).setPageIndex(pageIndex);
+      Log.info('✅ [APP_INIT] シングルモード → リスト画面を初期表示');
+    } catch (e) {
+      Log.warning('⚠️ [APP_INIT] 初期画面の決定に失敗（ホーム画面を表示）: $e');
     }
   }
 
