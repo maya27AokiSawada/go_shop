@@ -8,6 +8,9 @@
 - [x] フレンド招待を廃止し、オーナーがメンバーを削除できるようにする
 - [x] SH 54D で dev 版をデバッグ実行する
 - [x] `1.2.0+50` の AAB をビルドする
+- [x] Premium の購入を `1.2.0+50` から受け付け、早期優待を上限の緩和だけにする
+- [x] FVM の設定を整理する
+- [x] iOS の `1.2.0+50` IPA をビルドし、Transporter で App Store Connect にアップロードする
 - [ ] `1.2.0+50` を実機（prod）で確認する
 
 ---
@@ -25,7 +28,7 @@ flutter pub get
 
 - **Flutter 3.50.0 で Android をビルドしない。** `.env` が APK / AAB に入らず、起動直後に止まる（詳細は「7. 開発環境」）。
 - Git に入らないもの（`.env`、`android/key.properties`、Firebase の設定ファイル、`android/gradle.properties`、`functions/.env.production`）は、Mac 側にあるものを使う。
-- `1.2.0+50` の AAB は Windows PC の `build/app/outputs/bundle/prodRelease/app-prod-release.aab`（13:14 作成）にだけある。
+- **Android の `1.2.0+50` AAB は課金有効化の前にビルドしたもの。** 提出前に Mac か Windows PC で作り直す。AAB は Windows PC の `build/app/outputs/bundle/prodRelease/app-prod-release.aab`（13:14 作成）にだけある。
 - 次にすることは、末尾の「次の作業」を上から順に進める。
 
 ---
@@ -118,6 +121,29 @@ flutter build appbundle --release --flavor prod --dart-define=FLAVOR=prod
 - 実機では未起動。ストアには未提出。
 - ビルド後のコミットはドキュメントだけなので、作り直さずに使える。
 
+### 10. 課金の受付開始と早期登録特典の変更 ✅（`6cc21d77`）
+
+**Problem**: 受付は2027年1月まで開かない設定だった。プレオープン特典が Premium と同じ（広告非表示を含む）になっていた。
+
+**Fix**:
+
+- `SubscriptionSalesConfig.purchasesOpen = true` で、課金開始日より前でも購入を受け付ける。`IAP_SALES_OPEN` は不要。`false` に戻せば従来の動きになる。
+- 課金開始日（Firestore の `appConfig/subscription.salesStartDate`、既定 2027-01-01）は、特典の基準日としてだけ使う。
+- 早期登録特典（旧プレオープン特典）は、2027年1月31日まで、グループ数・メンバー数の上限だけ Premium と同じにする。広告は消さない（`shouldShowAdsProvider` と `AdService` から特典を外し、広告同意がない場合のマルチモード禁止も特典の利用者に適用する）。
+- 特典の文言を5言語で更新し、`premium_plan.md`・`user_guide.md`・`instructions/50_user_and_settings.md` を書き直した。
+
+**Result**: `purchase_service_test` と `test/config` の24件が成功。静的解析はエラーなし。**prod の `salesStartDate` が 2027-01-01 か未確認**（違うと特典の期限が文書とずれる）。
+
+### 11. FVM の整理 ✅（`4b72ce3e`）
+
+- `.fvmrc` を `3.50.1` に更新し、古い `.fvm/fvm_config.json` を削除した。Windows PC のスクリプトと `.vscode/tasks.json` は FVM の `stable` を直接指すので、そのままにした。
+
+### 12. iOS `1.2.0+50` ✅
+
+- iPhone 18 Pro のシミュレータで prod を起動したところ、App Check のデバッグトークンが未登録で Firestore が `permission-denied` になった（dev も同様）。実機・ストア版で確認する方針にした。
+- `flutter build ipa --release --flavor prod --dart-define=FLAVOR=prod` で IPA を作成した（36.5MB、1.2.0 / ビルド 50、`.env` 入り）。Transporter でアップロード済み。処理の完了、TestFlight への配信、Sandbox での購入確認はこれから。
+- `ios/` の `Podfile.lock`・`project.pbxproj`・`dev.xcscheme` の変更と `swiftpm/` は SwiftPM への自動移行によるもので、コミットしていない（11/21 からの課題）。
+
 ---
 
 ## 🧪 テスト結果（Flutter 3.50.1）
@@ -135,8 +161,10 @@ flutter build appbundle --release --flavor prod --dart-define=FLAVOR=prod
 4. **アカウント削除の確認**: 消してよいテスト用アカウントで確認する。
 5. **ニュース**: prod の Firestore に翻訳版3件を作成する（内容は dev のものを使う）。
 6. **ストアの申告**: 「データ セーフティ」と「App のプライバシー」が、新しいプライバシーポリシーと合っているか確認する。
-7. **iOS の `1.2.0+50`**: まだビルドしていない。`IAP_SALES_OPEN` は付けない。
-8. **ドキュメント**: `instructions/30_whiteboard.md` に、実装にない編集ロックの説明が残っている。使われていない `lib/pages/help_page.dart` の扱いも決める。
+7. **iOS の `1.2.0+50`**: App Store Connect で処理の完了を待ち、TestFlight に配信する。実機の Sandbox で月額・年額の購入、広告が消えないこと（特典の利用者）、上限の緩和を確認する。解約→失効は `appStoreNotifications` の受信待ち。
+8. **prod の `salesStartDate`**: `appConfig/subscription.salesStartDate` が 2027-01-01 のままか確認する（早期登録特典の期限 1/31 の基準）。
+9. **Android の AAB を作り直す**: 今の AAB は課金有効化の前のビルド。
+10. **ドキュメント**: `instructions/30_whiteboard.md` に、実装にない編集ロックの説明が残っている。使われていない `lib/pages/help_page.dart` の扱いも決める。
 
 ### Mac で注意すること
 
