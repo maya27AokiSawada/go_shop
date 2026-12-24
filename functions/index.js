@@ -51,6 +51,12 @@ const {
   isDevProject,
   setDevPurchaseType,
 } = require("./dev_tools");
+const {
+  collectAllData,
+  countBackup,
+  restoreAll,
+  restoreUser,
+} = require("./firestore_backup");
 
 const SUPPORTED_PREMIUM_PRODUCT_IDS = new Set([
   PREMIUM_PRODUCT_ID,
@@ -64,6 +70,12 @@ initializeApp();
 const REGION = "asia-northeast1";
 const BACKUP_PREFIX = "firestore-snapshots";
 const RETENTION_DAYS = 5;
+// ストロークを含む復元は既定の60秒に収まらないことがある
+const RESTORE_OPTIONS = {
+  region: REGION,
+  timeoutSeconds: 540,
+  memory: "512MiB",
+};
 const GOOGLE_PLAY_PACKAGE_NAME = process.env.GOOGLE_PLAY_PACKAGE_NAME;
 const PLAY_RTDN_TOPIC = process.env.PLAY_RTDN_TOPIC || "play-rtdn";
 const APPLE_BUNDLE_ID = process.env.APPLE_BUNDLE_ID;
@@ -439,7 +451,7 @@ exports.listBackups = onCall({ region: REGION }, async (request) => {
 //    呼び出し元の ownerUid に一致するグループのみリストア
 //    dryRun: true にすると書き込みなしで件数だけ確認できる
 // ─────────────────────────────────────────────────────────────────────────────
-exports.restoreUserData = onCall({ region: REGION }, async (request) => {
+exports.restoreUserData = onCall(RESTORE_OPTIONS, async (request) => {
   if (!request.auth) {
     throw new HttpsError("unauthenticated", "認証が必要です");
   }
@@ -452,14 +464,20 @@ exports.restoreUserData = onCall({ region: REGION }, async (request) => {
   const ownerUid = request.auth.uid;
   const backupData = await loadBackupFile(backupFileName);
 
-  return await restoreUser(backupData, ownerUid, dryRun);
+  return await restoreUser({
+    db: getFirestore(),
+    Timestamp,
+    backupData,
+    ownerUid,
+    dryRun,
+  });
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
 // 4. 全データリストア（Callable・管理者のみ）
 //    adminSecret（.env の ADMIN_RESTORE_SECRET と一致）が必要
 // ─────────────────────────────────────────────────────────────────────────────
-exports.restoreAllData = onCall({ region: REGION }, async (request) => {
+exports.restoreAllData = onCall(RESTORE_OPTIONS, async (request) => {
   if (!request.auth) {
     throw new HttpsError("unauthenticated", "認証が必要です");
   }
@@ -476,7 +494,12 @@ exports.restoreAllData = onCall({ region: REGION }, async (request) => {
   }
 
   const backupData = await loadBackupFile(backupFileName);
-  return await restoreAll(backupData, dryRun);
+  return await restoreAll({
+    db: getFirestore(),
+    Timestamp,
+    backupData,
+    dryRun,
+  });
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -493,83 +516,27 @@ async function runBackup() {
   const bucket = getStorage().bucket();
 
   // データ収集
-  const snapshot = await collectAllData(db);
+  const snapshot = await collectAllData({
+    db,
+    Timestamp,
+    projectId: process.env.GCLOUD_PROJECT,
+  });
 
   // GCS 保存
   const fileName = `${BACKUP_PREFIX}/${dateStr}/backup_${timestamp}.json`;
   const file = bucket.file(fileName);
-  await file.save(JSON.stringify(snapshot, null, 2), {
+  // ストロークの座標が多いため、整形せずに保存する
+  await file.save(JSON.stringify(snapshot), {
     contentType: "application/json",
     metadata: { backupDate: dateStr, createdAt: new Date().toISOString() },
   });
-  console.log(`✅ バックアップ保存: gs://${bucket.name}/${fileName}`);
+  console.log(
+    `✅ バックアップ保存: gs://${bucket.name}/${fileName}`,
+    JSON.stringify(countBackup(snapshot)),
+  );
 
   // 古いバックアップ削除（5日超）
   await deleteOldBackups(bucket);
-}
-
-/** Firestore の全データを収集（SharedGroups + サブコレクション + notifications） */
-async function collectAllData(db) {
-  const data = {
-    exportedAt: new Date().toISOString(),
-    projectId: process.env.GCLOUD_PROJECT || "unknown-project",
-    collections: { SharedGroups: {}, notifications: {} },
-  };
-
-  // SharedGroups
-  const groupsSnap = await db.collection("SharedGroups").get();
-  for (const groupDoc of groupsSnap.docs) {
-    const groupEntry = {
-      ...serializeDoc(groupDoc.data()),
-      _subCollections: { SharedLists: {}, whiteboards: {} },
-    };
-
-    // SharedLists
-    const listsSnap = await db
-      .collection(`SharedGroups/${groupDoc.id}/SharedLists`)
-      .get();
-    for (const listDoc of listsSnap.docs) {
-      const listEntry = {
-        ...serializeDoc(listDoc.data()),
-        _subCollections: { items: {} },
-      };
-
-      // items
-      const itemsSnap = await db
-        .collection(
-          `SharedGroups/${groupDoc.id}/SharedLists/${listDoc.id}/items`,
-        )
-        .get();
-      for (const itemDoc of itemsSnap.docs) {
-        listEntry._subCollections.items[itemDoc.id] = serializeDoc(
-          itemDoc.data(),
-        );
-      }
-
-      groupEntry._subCollections.SharedLists[listDoc.id] = listEntry;
-    }
-
-    // whiteboards
-    const wbSnap = await db
-      .collection(`SharedGroups/${groupDoc.id}/whiteboards`)
-      .get()
-      .catch(() => ({ docs: [] }));
-    for (const wbDoc of wbSnap.docs) {
-      groupEntry._subCollections.whiteboards[wbDoc.id] = serializeDoc(
-        wbDoc.data(),
-      );
-    }
-
-    data.collections.SharedGroups[groupDoc.id] = groupEntry;
-  }
-
-  // notifications
-  const notifSnap = await db.collection("notifications").get();
-  for (const doc of notifSnap.docs) {
-    data.collections.notifications[doc.id] = serializeDoc(doc.data());
-  }
-
-  return data;
 }
 
 /** 5日超のバックアップを GCS から削除 */
@@ -603,149 +570,4 @@ async function loadBackupFile(fileName) {
   }
   const [content] = await file.download();
   return JSON.parse(content.toString("utf-8"));
-}
-
-/** 指定 ownerUid のグループだけリストア */
-async function restoreUser(backupData, ownerUid, dryRun) {
-  const db = getFirestore();
-  const groups = backupData.collections?.SharedGroups ?? {};
-  let restored = 0;
-  let skipped = 0;
-
-  for (const [groupId, groupData] of Object.entries(groups)) {
-    if (groupData.ownerUid !== ownerUid) {
-      skipped++;
-      continue;
-    }
-    if (!dryRun) await writeGroupData(db, groupId, groupData);
-    restored++;
-    console.log(
-      `✅ グループリストア: ${groupId} (${groupData.groupName ?? ""})`,
-    );
-  }
-
-  return {
-    success: true,
-    dryRun,
-    restored,
-    skipped,
-    message: dryRun
-      ? `[DRY RUN] ${restored}件のグループをリストア予定（スキップ: ${skipped}件）`
-      : `${restored}件のグループをリストアしました`,
-  };
-}
-
-/** 全データリストア */
-async function restoreAll(backupData, dryRun) {
-  const db = getFirestore();
-  const groups = backupData.collections?.SharedGroups ?? {};
-  const notifications = backupData.collections?.notifications ?? {};
-  let restoredGroups = 0;
-  let restoredNotifications = 0;
-
-  for (const [groupId, groupData] of Object.entries(groups)) {
-    if (!dryRun) await writeGroupData(db, groupId, groupData);
-    restoredGroups++;
-  }
-
-  for (const [docId, docData] of Object.entries(notifications)) {
-    if (!dryRun) {
-      await db
-        .collection("notifications")
-        .doc(docId)
-        .set(deserializeDoc(docData));
-    }
-    restoredNotifications++;
-  }
-
-  return {
-    success: true,
-    dryRun,
-    restoredGroups,
-    restoredNotifications,
-    message: dryRun
-      ? `[DRY RUN] グループ${restoredGroups}件・通知${restoredNotifications}件をリストア予定`
-      : `グループ${restoredGroups}件・通知${restoredNotifications}件をリストアしました`,
-  };
-}
-
-/** グループ本体 + SharedLists + items + whiteboards を書き込み */
-async function writeGroupData(db, groupId, groupData) {
-  const { _subCollections, ...groupFields } = groupData;
-
-  // グループ本体
-  await db
-    .collection("SharedGroups")
-    .doc(groupId)
-    .set(deserializeDoc(groupFields));
-
-  // SharedLists
-  for (const [listId, listData] of Object.entries(
-    _subCollections?.SharedLists ?? {},
-  )) {
-    const { _subCollections: listSubs, ...listFields } = listData;
-    await db
-      .collection(`SharedGroups/${groupId}/SharedLists`)
-      .doc(listId)
-      .set(deserializeDoc(listFields));
-
-    // items
-    for (const [itemId, itemData] of Object.entries(listSubs?.items ?? {})) {
-      await db
-        .collection(`SharedGroups/${groupId}/SharedLists/${listId}/items`)
-        .doc(itemId)
-        .set(deserializeDoc(itemData));
-    }
-  }
-
-  // whiteboards
-  for (const [wbId, wbData] of Object.entries(
-    _subCollections?.whiteboards ?? {},
-  )) {
-    await db
-      .collection(`SharedGroups/${groupId}/whiteboards`)
-      .doc(wbId)
-      .set(deserializeDoc(wbData));
-  }
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Timestamp シリアライズ / デシリアライズ
-//   Firestore Timestamp → { __type: "Timestamp", seconds: N, nanoseconds: N }
-// ─────────────────────────────────────────────────────────────────────────────
-
-function serializeDoc(data) {
-  if (data === null || data === undefined) return data;
-  if (data instanceof Timestamp) {
-    return {
-      __type: "Timestamp",
-      seconds: data.seconds,
-      nanoseconds: data.nanoseconds,
-    };
-  }
-  if (Array.isArray(data)) return data.map(serializeDoc);
-  if (typeof data === "object") {
-    return Object.fromEntries(
-      Object.entries(data).map(([k, v]) => [k, serializeDoc(v)]),
-    );
-  }
-  return data;
-}
-
-function deserializeDoc(data) {
-  if (data === null || data === undefined) return data;
-  if (
-    typeof data === "object" &&
-    data.__type === "Timestamp" &&
-    "seconds" in data
-  ) {
-    return new Timestamp(data.seconds, data.nanoseconds);
-  }
-  if (Array.isArray(data)) return data.map(deserializeDoc);
-  if (typeof data === "object") {
-    return Object.fromEntries(
-      Object.entries(data).map(([k, v]) => [k, deserializeDoc(v)]),
-    );
-  }
-  return data;
 }
