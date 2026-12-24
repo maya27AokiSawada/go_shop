@@ -399,7 +399,7 @@ Text(AppLocalizations.current.createGroup)
 
 ### 日本語版・英語版しかないコンテンツ
 
-ニュース（`firestoreNews/current_news` / `current_news_eng`）、法的文書へのリンク、日付書式など、日本語版と英語版しか用意していないコンテンツは、**日本語以外の言語ではすべて英語版**を使う。
+法的文書へのリンク、日付書式など、日本語版と英語版しか用意していないコンテンツは、**日本語以外の言語ではすべて英語版**を使う。
 
 ```dart
 // ✅ 正しい
@@ -409,6 +409,21 @@ final useJa = AppLocalizations.usesJapaneseContent(langCode); // 言語コード
 // ❌ 禁止 — pt / zh / zh_Hant が日本語版になる
 final isEn = AppLocalizations.currentLanguageCode == 'en';
 ```
+
+### ニュースの多言語対応
+
+ニュースは Firestore の `firestoreNews` に言語別のドキュメントを置く。内容を更新するときは**全言語を同時に更新する**。
+
+| 言語コード | ドキュメント |
+|---|---|
+| `ja` | `current_news` |
+| `en` | `current_news_eng` |
+| `pt` | `current_news_pt` |
+| `zh` | `current_news_zh` |
+| `zh_Hant` | `current_news_zh_Hant` |
+
+- ドキュメント名の決定は `FirestoreNewsService.documentNameFor()`。翻訳版が未登録の場合は英語版を表示する
+- 取得に失敗したときの既定ニュースは日本語版と英語版のみ
 
 ### ❌ Anti: UI テキストをハードコードする
 

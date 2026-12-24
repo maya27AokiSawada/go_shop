@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart';
 import '../utils/app_logger.dart';
 import '../models/app_news.dart';
 import '../flavors.dart';
@@ -10,16 +11,41 @@ class FirestoreNewsService {
   static const String _documentName = 'current_news';
   static const String _documentNameEn = 'current_news_eng';
 
-  /// 言語コードからドキュメント名を返す（日本語以外は英語版）
-  static String _docName(String languageCode) =>
-      _isJa(languageCode) ? _documentName : _documentNameEn;
+  /// 言語コードからドキュメント名を返す（翻訳版のない言語は英語版）
+  @visibleForTesting
+  static String documentNameFor(String languageCode) {
+    switch (languageCode) {
+      case 'ja':
+        return _documentName;
+      case 'pt':
+      case 'zh':
+      case 'zh_Hant':
+        return '${_documentName}_$languageCode';
+      default:
+        return _documentNameEn;
+    }
+  }
+
+  /// 翻訳版のドキュメントが未登録のときに英語版を取得する
+  ///
+  /// 日本語版・英語版には代わりがないため null を返す。
+  static Future<Map<String, dynamic>?> _fetchEnglishFallback(
+      String docName) async {
+    if (docName == _documentName || docName == _documentNameEn) return null;
+    Log.warning('📰 翻訳版ニュースが未登録のため英語版を使用: $docName');
+    final doc = await FirebaseFirestore.instance
+        .collection(_collectionName)
+        .doc(_documentNameEn)
+        .get();
+    return doc.data();
+  }
 
   static bool _isJa(String languageCode) =>
       AppLocalizations.usesJapaneseContent(languageCode);
 
   /// 現在のニュースを取得
   static Future<AppNews> getCurrentNews({String languageCode = 'ja'}) async {
-    final docName = _docName(languageCode);
+    final docName = documentNameFor(languageCode);
     try {
       // Firestoreから取得
       Log.info('📰 Firestoreからニュースを取得中... (lang=$languageCode, doc=$docName)');
@@ -28,8 +54,8 @@ class FirestoreNewsService {
           .doc(docName)
           .get();
 
-      if (doc.exists && doc.data() != null) {
-        final data = doc.data()!;
+      final data = doc.data() ?? await _fetchEnglishFallback(docName);
+      if (data != null) {
         Log.info('📰 ニュース取得成功: ${data['title']}');
         return AppNews.fromMap(data);
       } else {
@@ -44,7 +70,7 @@ class FirestoreNewsService {
 
   /// リアルタイムニュース更新をリッスン
   static Stream<AppNews> watchCurrentNews({String languageCode = 'ja'}) {
-    final docName = _docName(languageCode);
+    final docName = documentNameFor(languageCode);
     try {
       // DEV環境では固定データのストリーム
       if (F.appFlavor == Flavor.dev) {
@@ -72,7 +98,7 @@ class FirestoreNewsService {
           Log.warning('📰 Firestoreタイムアウト（30秒）: デフォルトニュースを使用');
           sink.close();
         },
-      ).map((doc) {
+      ).asyncMap((doc) async {
         Log.info(
             '📰 [DEBUG] スナップショット受信: exists=${doc.exists}, isFromCache=${doc.metadata.isFromCache}');
 
@@ -88,6 +114,9 @@ class FirestoreNewsService {
         } else {
           Log.warning('📰 [DEBUG] doc.existsがfalse');
         }
+
+        final fallback = await _fetchEnglishFallback(docName);
+        if (fallback != null) return AppNews.fromMap(fallback);
 
         Log.warning('📰 ドキュメントが存在しません: デフォルトニュースを返します');
         return _getDefaultNews(languageCode: languageCode);
