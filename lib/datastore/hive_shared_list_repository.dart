@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive/hive.dart';
 import '../models/shared_list.dart';
@@ -470,14 +471,57 @@ class HiveSharedListRepository implements SharedListRepository {
   }
 
   // === Realtime Sync Constants ===
-  // 🔴 [HIVE_REALTIME] Polling is no-op, returns empty stream.
+  /// Hive のリストを監視する。保存されたら即座に流し、30秒ごとの読み直しも併用する。
+  ///
+  /// - 購読開始時に現在の内容を流す（呼び出し側が持つ古い内容を置き換えるため）。
+  /// - キーの削除は即時には流さない。ユーザー切り替え等で Box が一時的に空になる
+  ///   ことがあり、即座に null を流すと画面がリストの選択を解除してしまう。
+  ///   本当に削除されたリストは次の読み直しで null になる。
+  /// - Box が閉じられると監視は終わるため、読み直しの際に張り直す。
   @override
   Stream<SharedList?> watchSharedList(String groupId, String listId) {
-    Log.info('🔴 [HIVE_REALTIME] ポーリング開始: listId=$listId');
+    late final StreamController<SharedList?> controller;
+    StreamSubscription<BoxEvent>? boxSubscription;
+    Timer? pollTimer;
 
-    return Stream.periodic(const Duration(seconds: 30), (_) async {
-      return await getSharedListById(listId);
-    }).asyncMap((future) => future);
+    void subscribeToBox() {
+      if (boxSubscription != null) return;
+      try {
+        boxSubscription = box.watch(key: listId).listen(
+          (event) {
+            final value = event.value;
+            if (!event.deleted && value is SharedList) controller.add(value);
+          },
+          onDone: () => boxSubscription = null,
+        );
+      } catch (e) {
+        Log.warning('⚠️ [HIVE_REALTIME] Boxを監視できません（次の読み直しで再試行）: $e');
+      }
+    }
+
+    Future<void> emitCurrent({required bool includeMissing}) async {
+      final list = await getSharedListById(listId);
+      if (controller.isClosed || (list == null && !includeMissing)) return;
+      controller.add(list);
+    }
+
+    controller = StreamController<SharedList?>(
+      onListen: () {
+        Log.info('🔴 [HIVE_REALTIME] 監視開始: listId=$listId');
+        subscribeToBox();
+        unawaited(emitCurrent(includeMissing: false));
+        pollTimer = Timer.periodic(const Duration(seconds: 30), (_) {
+          subscribeToBox();
+          unawaited(emitCurrent(includeMissing: true));
+        });
+      },
+      onCancel: () {
+        pollTimer?.cancel();
+        unawaited(boxSubscription?.cancel());
+        unawaited(controller.close());
+      },
+    );
+    return controller.stream;
   }
 
   // 🆕 Map-based Differential Sync Methods

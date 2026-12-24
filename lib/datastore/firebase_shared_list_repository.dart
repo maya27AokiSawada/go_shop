@@ -520,7 +520,7 @@ class FirebaseSyncSharedListRepository implements SharedListRepository {
   // === Realtime Sync Methods ===
   @override
   Stream<SharedList?> watchSharedList(String groupId, String listId) {
-    // Firebase版はHiveのポーリング方式にフォールバック
+    // Firebase版はHiveの監視にフォールバック
     return _hiveRepo.watchSharedList(groupId, listId);
   }
 

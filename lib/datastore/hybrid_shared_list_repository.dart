@@ -1101,14 +1101,10 @@ class HybridSharedListRepository implements SharedListRepository {
   Stream<SharedList?> watchSharedList(String groupId, String listId) async* {
     Log.info('🔴 [HYBRID_REALTIME] Stream開始: groupId=$groupId, listId=$listId');
 
-    // Dev環境またはオフライン時はポーリング方式にフォールバック
+    // Dev環境またはオフライン時はHiveの監視にフォールバック
     if (!_isOnline || _firestoreRepo == null) {
-      Log.info('⚠️ [HYBRID_REALTIME] ポーリングモード（30秒間隔）');
-
-      // 初回データ取得してからポーリング
-      yield* Stream.periodic(const Duration(seconds: 30), (_) async {
-        return _hiveRepo.getSharedListById(listId);
-      }).asyncMap((future) => future);
+      Log.info('⚠️ [HYBRID_REALTIME] Hive監視モード');
+      yield* _hiveRepo.watchSharedList(groupId, listId);
       return;
     }
 
