@@ -46,14 +46,18 @@ await user.updateDisplayName(userName);
 
 ### 必須手順
 
-1. **再認証**（`EmailAuthProvider.credential()` → `reauthenticateWithCredential()`）
-   - `requires-recent-login` エラー対策
-2. **2段階確認ダイアログ**（誤操作防止）
-3. **Batch 分割削除**
-   - Batch 1: サブコレクション（sharedLists, whiteboards）を削除 → commit
-   - Batch 2: 親グループ削除 + メンバー離脱 + 通知 + user プロファイル削除 → commit
+1. **2段階確認ダイアログ**（誤操作防止）
+2. **再認証**（`EmailAuthProvider.credential()` → `reauthenticateWithCredential()`）。データ削除より前に完了させる
+3. **Firestore のデータ削除**（`AccountDeletionService.deleteFirestoreData()`）
+   - オーナーのグループ: サブコレクション（whiteboards とその strokes、sharedLists、keyExchangeEvents、keyRecoveryEnvelopes、invitations）→ 親グループの順
+   - 参加グループ: 自分のホワイトボード → `allowedUid` と `members` から自分を除外
+   - 通知 → `users/{uid}`（acceptedInvitations を含む）
+4. **端末内のデータ削除**（userSettings、`performSignOutCleanup()`、`AccountDeletionService.clearUserPreferences()`）
+5. **Firebase Auth アカウント削除**
 
-> ⚠️ **注意**: `/invitations` トップレベルコレクション（レガシー）は `allow read, write: if false` で全拒否のためクエリ不可。v3.x 以降は `SharedGroups/{groupId}/invitations/` サブコレクションに移行済みのため Batch 2 から除外すること。アクセスすると `permission-denied` 例外が発生し後続の `user.delete()` がブロックされる。
+ユーザー固有の SharedPreferences キーや、グループのサブコレクションを追加したときは、`AccountDeletionService` の削除対象にも追加すること。
+
+> ⚠️ **注意**: `/invitations` トップレベルコレクション（レガシー）は `allow read, write: if false` で全拒否のためクエリ不可。v3.x 以降は `SharedGroups/{groupId}/invitations/` サブコレクションに移行済みのため削除対象に含めないこと。アクセスすると `permission-denied` 例外が発生し後続の `user.delete()` がブロックされる。
 
 ### Batch を分割する理由
 
@@ -64,12 +68,14 @@ await user.updateDisplayName(userName);
 ### オーナーグループと参加グループの扱い
 
 ```dart
-// オーナーグループ → 完全削除
-batch2.delete(group.reference);
+// オーナーグループ → サブコレクションを消してから完全削除
+await group.reference.delete();
 
-// 参加グループ（メンバーとして参加） → allowedUid から自分を外すだけ
-batch2.update(group.reference, {
-  'allowedUid': FieldValue.arrayRemove([currentUser.uid]),
+// 参加グループ → allowedUid と members から自分を外す
+// arrayRemove は完全一致でしか消えないため、保存されている要素をそのまま渡す
+await group.reference.update({
+  'allowedUid': FieldValue.arrayRemove([uid]),
+  'members': FieldValue.arrayRemove(findMemberEntries(data['members'], uid)),
 });
 ```
 

@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:hive_flutter/hive_flutter.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/shared_group_provider.dart';
-import '../../services/user_preferences_service.dart';
+import '../../providers/hive_provider.dart';
+import '../../helpers/user_id_change_helper.dart';
+import '../../services/account_deletion_service.dart';
 import '../../utils/app_logger.dart';
 import '../../config/app_mode_config.dart';
 import '../../l10n/l10n.dart';
@@ -262,126 +262,31 @@ class _AccountDeletionSectionState
       AppLogger.info(
           '🗑️ [DELETE_ACCOUNT] アカウント削除開始: ${AppLogger.maskUserId(user.uid)}');
 
-      final firestore = FirebaseFirestore.instance;
-
-      // === Batch 1: サブコレクション削除（先に実行） ===
-      final batch1 = firestore.batch();
-      int subCollectionCount = 0;
-
-      final ownerGroups = await firestore
-          .collection('SharedGroups')
-          .where('ownerUid', isEqualTo: user.uid)
-          .get();
-
-      AppLogger.info(
-          '📝 [DELETE_ACCOUNT] オーナーグループ数: ${ownerGroups.docs.length}');
-
-      for (var doc in ownerGroups.docs) {
-        final lists = await doc.reference.collection('sharedLists').get();
-        for (var listDoc in lists.docs) {
-          batch1.delete(listDoc.reference);
-          subCollectionCount++;
-        }
-        AppLogger.info(
-            '📝 [DELETE_ACCOUNT] グループ ${AppLogger.maskGroupId(doc.id, currentUserId: user.uid)} のリスト削除: ${lists.docs.length}件');
-
-        final whiteboards = await doc.reference.collection('whiteboards').get();
-        for (var wbDoc in whiteboards.docs) {
-          batch1.delete(wbDoc.reference);
-          subCollectionCount++;
-        }
-        AppLogger.info(
-            '📝 [DELETE_ACCOUNT] グループ ${AppLogger.maskGroupId(doc.id, currentUserId: user.uid)} のホワイトボード削除: ${whiteboards.docs.length}件');
-      }
-
-      if (subCollectionCount > 0) {
-        await batch1.commit();
-        AppLogger.info('✅ [DELETE_ACCOUNT] サブコレクション削除完了（$subCollectionCount件）');
-      }
-
-      // === Batch 2: 親グループ + メンバー離脱 + 通知 + 招待 + ユーザープロファイル ===
-      final batch2 = firestore.batch();
-
-      for (var doc in ownerGroups.docs) {
-        batch2.delete(doc.reference);
-        AppLogger.info(
-            '📝 [DELETE_ACCOUNT] オーナーグループ削除予約: ${AppLogger.maskGroupId(doc.id, currentUserId: user.uid)}');
-      }
-
-      final memberGroups = await firestore
-          .collection('SharedGroups')
-          .where('allowedUid', arrayContains: user.uid)
-          .get();
-
-      int leaveGroupCount = 0;
-      for (var doc in memberGroups.docs) {
-        final data = doc.data();
-        if (data['ownerUid'] != user.uid) {
-          batch2.update(doc.reference, {
-            'allowedUid': FieldValue.arrayRemove([user.uid]),
-            'members': FieldValue.arrayRemove([
-              {
-                'memberId': user.uid,
-              }
-            ]),
-          });
-          leaveGroupCount++;
-          AppLogger.info(
-              '📝 [DELETE_ACCOUNT] グループ離脱予約: ${AppLogger.maskGroupId(doc.id, currentUserId: user.uid)}');
-        }
-      }
-      AppLogger.info('📝 [DELETE_ACCOUNT] メンバーグループ離脱数: $leaveGroupCount');
-
-      final notifications = await firestore
-          .collection('notifications')
-          .where('userId', isEqualTo: user.uid)
-          .get();
-
-      AppLogger.info('📝 [DELETE_ACCOUNT] 通知数: ${notifications.docs.length}');
-
-      for (var doc in notifications.docs) {
-        batch2.delete(doc.reference);
-      }
-
-      // ※ /invitations コレクション（レガシー）はセキュリティルールで全拒否のため
-      // クエリ不可。v3.x 以降は SharedGroups サブコレクションに移行済みのためスキップ。
-
-      final userDoc = firestore.collection('users').doc(user.uid);
-      batch2.delete(userDoc);
-      AppLogger.info('📝 [DELETE_ACCOUNT] ユーザープロファイル削除予約（最後）');
-
-      await batch2.commit();
+      // 1. Firestoreデータ削除
+      await AccountDeletionService().deleteFirestoreData(user.uid);
       AppLogger.info('✅ [DELETE_ACCOUNT] Firestoreデータ削除完了');
 
-      // 2. Hiveデータ削除
-      final boxSuffix = user.uid;
-      final sharedGroupBoxName = 'SharedGroups_$boxSuffix';
-      final sharedListBoxName = 'SharedLists_$boxSuffix';
-
-      if (Hive.isBoxOpen(sharedGroupBoxName)) {
-        await Hive.box(sharedGroupBoxName).close();
+      // 2. 端末内のデータ削除（Hive の設定 → グループ・リスト → SharedPreferences）
+      // Firestore のデータは削除済みのため、ここで失敗しても Auth アカウントの削除へ進む
+      try {
+        if (mounted) await ref.read(userSettingsBoxProvider).clear();
+        if (mounted) await UserIdChangeHelper.performSignOutCleanup(ref: ref);
+        AppLogger.info('✅ [DELETE_ACCOUNT] 端末内データ削除完了');
+      } catch (e, stack) {
+        AppLogger.error('⚠️ [DELETE_ACCOUNT] 端末内データ削除エラー（続行）', e, stack);
       }
-      await Hive.deleteBoxFromDisk(sharedGroupBoxName);
+      await AccountDeletionService.clearUserPreferences();
 
-      if (Hive.isBoxOpen(sharedListBoxName)) {
-        await Hive.box(sharedListBoxName).close();
-      }
-      await Hive.deleteBoxFromDisk(sharedListBoxName);
-
-      AppLogger.info('✅ [DELETE_ACCOUNT] Hiveデータ削除完了');
-
-      // 3. SharedPreferences削除
-      await UserPreferencesService.clearAllUserInfo();
-      AppLogger.info('✅ [DELETE_ACCOUNT] SharedPreferences削除完了');
-
-      // 4. Firebase Authアカウント削除（再認証済みのため requires-recent-login は発生しない）
+      // 3. Firebase Authアカウント削除（再認証済みのため requires-recent-login は発生しない）
       await user.delete();
       AppLogger.info('✅ [DELETE_ACCOUNT] Firebase Authアカウント削除完了');
 
-      // 5. Provider無効化
-      ref.invalidate(authStateProvider);
-      ref.invalidate(allGroupsProvider);
-      ref.invalidate(selectedGroupIdProvider);
+      // 4. Provider無効化
+      if (mounted) {
+        ref.invalidate(authStateProvider);
+        ref.invalidate(allGroupsProvider);
+        ref.invalidate(selectedGroupIdProvider);
+      }
 
       // ローディングダイアログを閉じる
       try {

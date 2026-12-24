@@ -5,7 +5,7 @@ description: How to delete your account and data in GoShopping
 
 # Data Deletion / データ削除
 
-**Last Updated: July 1, 2026 / 最終更新日: 2026年7月1日**
+**Last Updated: December 24, 2026 / 最終更新日: 2026年12月24日**
 
 ---
 
@@ -20,8 +20,8 @@ GoShopping allows you to permanently delete your account and all associated data
 When you delete your account, the following data is permanently removed:
 
 - Your account information (email address, display name)
-- Shopping lists and items you created
-- Group information (if you are the group owner)
+- Groups you own, including all lists, items, and whiteboards in them
+- Your member information and your personal whiteboard in groups you joined
 - Notification history
 - Local cache data on your device
 
@@ -30,9 +30,9 @@ When you delete your account, the following data is permanently removed:
 1. Open the GoShopping app
 2. Go to **Settings** (gear icon in the navigation bar)
 3. Scroll down to **"Delete Account"**
-4. Tap **"Delete Account"** and enter your password for re-authentication
-5. Confirm with **"Delete"** in the first dialog
-6. Confirm with **"Permanently Delete"** in the final dialog
+4. Tap **"Delete Account"**, then tap **"Delete"** in the first dialog
+5. Tap **"Delete permanently"** in the final confirmation dialog
+6. Enter your password for re-authentication
 7. Your account and all data are deleted immediately
 
 #### Method 2: Email Request
@@ -51,7 +51,7 @@ We will delete your account and data within **3 business days**.
 
 - Account deletion is **irreversible**. Data cannot be recovered after deletion.
 - If you are a group owner, the group and its data will also be deleted. Other members will lose access to that group.
-- If you are a group member (not owner), you will be removed from the group. The group itself will remain for other members.
+- If you are a group member (not owner), you will be removed from the group. The group itself will remain for other members, including the lists and items you added to it.
 
 ---
 
@@ -66,8 +66,8 @@ GoShoppingでは、いつでもアカウントと関連するすべてのデー�
 アカウントを削除すると、以下のデータが永続的に削除されます：
 
 - アカウント情報（メールアドレス、ディスプレイネーム）
-- 作成した買い物リストとアイテム
-- グループ情報（グループオーナーの場合）
+- オーナーになっているグループと、その中のすべてのリスト・アイテム・ホワイトボード
+- 参加しているグループ内の、自分のメンバー情報と個人用ホワイトボード
 - 通知履歴
 - デバイス上のローカルキャッシュ
 
@@ -75,10 +75,10 @@ GoShoppingでは、いつでもアカウントと関連するすべてのデー�
 
 1. GoShoppingアプリを開く
 2. **設定**（ナビゲーションバーのギアアイコン）を開く
-3. 下にスクロールして **「アカウント削除」** を選択
-4. 「アカウントを削除」をタップし、パスワードを入力して再認証
-5. 最初の確認ダイアログで **「削除する」** を選択
-6. 最終確認で **「完全に削除」** を選択
+3. 下にスクロールして **「アカウントを削除」** の欄を表示
+4. **「アカウントを削除」** をタップし、最初の確認ダイアログで **「削除」** を選択
+5. 最終確認で **「完全に削除」** を選択
+6. パスワードを入力して再認証
 7. アカウントとすべてのデータが即座に削除されます
 
 #### 方法2: メールでの依頼
@@ -95,7 +95,7 @@ GoShoppingでは、いつでもアカウントと関連するすべてのデー�
 
 - アカウント削除は **取り消せません**。削除後にデータを復元することはできません。
 - グループオーナーの場合、そのグループとデータも削除されます。他のメンバーはそのグループにアクセスできなくなります。
-- グループメンバー（オーナー以外）の場合、グループから除外されます。グループ自体は他のメンバーのために残ります。
+- グループメンバー（オーナー以外）の場合、グループから除外されます。グループ自体は、そこに追加したリストやアイテムも含めて、他のメンバーのために残ります。
 
 ---
 
